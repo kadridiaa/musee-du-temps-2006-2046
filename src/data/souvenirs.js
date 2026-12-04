@@ -25,7 +25,9 @@ export const SOUVENIRS = [
   {
     id: '2012', annee: 2012, salle: 1, reel: true, icone: '📱',
     titre: 'Lancement de Free Mobile',
-    fichier: '2012.webp', commons: null, credit: null, // photos libres trouvées : toutes avec le logo
+    fichier: '2012.webp', // photo d'illustration sans marque (les photos libres de Free Mobile montrent toutes le logo)
+    commons: 'File:Mobile phone mast.jpg',
+    credit: { auteur: 'Diacius', licence: 'CC BY-SA 4.0', lien: 'https://commons.wikimedia.org/wiki/File:Mobile_phone_mast.jpg' },
   },
   {
     id: '2013', annee: 2013, salle: 1, reel: true, icone: '🫀',
@@ -53,7 +55,9 @@ export const SOUVENIRS = [
   {
     id: '2019-clinatec', annee: 2019, salle: 2, reel: true, icone: '🦾',
     titre: 'Clinatec : un tétraplégique marche avec un exosquelette piloté par la pensée',
-    fichier: '2019-clinatec.webp', commons: null, credit: null, // rien de libre trouvé sur Commons
+    fichier: '2019-clinatec.webp', // le bâtiment de Clinatec à Grenoble
+    commons: 'File:Clinatec.JPG',
+    credit: { auteur: 'Simdaperce', licence: 'CC BY-SA 3.0', lien: 'https://commons.wikimedia.org/wiki/File:Clinatec.JPG' },
   },
   {
     id: '2020', annee: 2020, salle: 2, reel: true, icone: '🧬',
@@ -65,7 +69,9 @@ export const SOUVENIRS = [
   {
     id: '2023', annee: 2023, salle: 2, reel: true, icone: '🌬️',
     titre: 'Création de Mistral AI',
-    fichier: '2023.webp', commons: null, credit: null, // marque : pas de logo
+    fichier: '2023.webp', // Arthur Mensch, cofondateur de Mistral AI (pas de logo de marque)
+    commons: 'File:Arthur Mensch.jpg',
+    credit: { auteur: 'Slush', licence: 'CC BY 4.0', lien: 'https://commons.wikimedia.org/wiki/File:Arthur_Mensch.jpg' },
   },
   {
     id: '2025', annee: 2025, salle: 2, reel: true, icone: '🏛️',
@@ -89,3 +95,27 @@ export const SOUVENIRS = [
   { id: '2043', annee: 2043, salle: 4, reel: false, icone: '🌕', titre: 'Une astronaute française dans la première base lunaire européenne', fichier: '2043.webp' },
   { id: '2046', annee: 2046, salle: 4, reel: false, icone: '⏳', titre: 'La Machine à remonter le temps', fichier: '2046.webp' },
 ].map((s) => ({ credit: null, commons: null, ...s }));
+
+// Souvenirs d'ambiance : uniquement pour le ciel de l'accueil.
+// Ils ne font PAS partie des 20 inventions exposées (ni du compteur du Data Detective).
+// Les imaginés sont des propositions à réécrire librement par l'équipe.
+export const SOUVENIRS_AMBIANCE = [
+  { id: 'amb-2008-lhc', annee: 2008, reel: true, icone: '⚛️', titre: 'Premier faisceau du LHC au CERN', fichier: 'amb-2008-lhc.webp', commons: 'File:Views of the LHC tunnel sector 3-4, tirage 2.jpg' , credit: { auteur: "Maximilien Brice (CERN)", licence: "CC BY-SA 3.0", lien: "https://commons.wikimedia.org/wiki/File:Views_of_the_LHC_tunnel_sector_3-4,_tirage_2.jpg" } },
+  { id: 'amb-2012-curiosity', annee: 2012, reel: true, icone: '🤖', titre: 'Le rover Curiosity se pose sur Mars', fichier: 'amb-2012-curiosity.webp', commons: 'File:PIA16239 High-Resolution Self-Portrait by Curiosity Rover Arm Camera square.jpg' , credit: { auteur: "NASA/JPL-Caltech/Malin Space Science Systems ; retouche Julian Herzog", licence: "Domaine public", lien: "https://commons.wikimedia.org/wiki/File:PIA16239_High-Resolution_Self-Portrait_by_Curiosity_Rover_Arm_Camera_square.jpg" } },
+  { id: 'amb-2014-67p', annee: 2014, reel: true, icone: '☄️', titre: 'Rosetta photographie la comète 67P', fichier: 'amb-2014-67p.webp', commons: 'File:Comet 67P on 19 September 2014 NavCam mosaic.jpg' , credit: { auteur: "ESA/Rosetta/NAVCAM", licence: "CC BY-SA 3.0 IGO", lien: "https://commons.wikimedia.org/wiki/File:Comet_67P_on_19_September_2014_NavCam_mosaic.jpg" } },
+  { id: 'amb-2015-pluton', annee: 2015, reel: true, icone: '🪐', titre: 'New Horizons survole Pluton', fichier: 'amb-2015-pluton.webp', commons: 'File:Pluto in True Color - High-Res.jpg' , credit: { auteur: "NASA/JHUAPL/SwRI/Alex Parker", licence: "Domaine public", lien: "https://commons.wikimedia.org/wiki/File:Pluto_in_True_Color_-_High-Res.jpg" } },
+  { id: 'amb-2019-trou-noir', annee: 2019, reel: true, icone: '🕳️', titre: "Première image d'un trou noir (M87)", fichier: 'amb-2019-trou-noir.webp', commons: 'File:Black hole - Messier 87 crop max res.jpg' , credit: { auteur: "Event Horizon Telescope", licence: "CC BY 4.0", lien: "https://commons.wikimedia.org/wiki/File:Black_hole_-_Messier_87_crop_max_res.jpg" } },
+  { id: 'amb-2021-ingenuity', annee: 2021, reel: true, icone: '🚁', titre: 'Ingenuity : premier vol motorisé sur Mars', fichier: 'amb-2021-ingenuity.webp', commons: "File:NASA's Ingenuity helicopter on Mars by Perseverance Mastcam-Z, Sol 768 (53475637956).jpg" , credit: { auteur: "NASA/JPL-Caltech/ASU/Simeon Schmauß (semeion.photo)", licence: "CC BY 2.0", lien: "https://commons.wikimedia.org/wiki/File:NASA%27s_Ingenuity_helicopter_on_Mars_by_Perseverance_Mastcam-Z,_Sol_768_(53475637956).jpg" } },
+  { id: 'amb-2022-webb', annee: 2022, reel: true, icone: '🔭', titre: 'Premier champ profond du télescope James Webb', fichier: 'amb-2022-webb.webp', commons: "File:Webb's First Deep Field.jpg" , credit: { auteur: "NASA, ESA, CSA, STScI", licence: "Domaine public", lien: "https://commons.wikimedia.org/wiki/File:Webb%27s_First_Deep_Field.jpg" } },
+  { id: 'amb-2028', annee: 2028, reel: false, icone: '🚲', titre: 'Les grandes villes rendent leurs rues aux piétons' },
+  { id: 'amb-2031', annee: 2031, reel: false, icone: '🌊', titre: 'Les océans débarrassés du plastique flottant' },
+  { id: 'amb-2033', annee: 2033, reel: false, icone: '🗣️', titre: 'Traduction universelle dans chaque oreillette' },
+  { id: 'amb-2036', annee: 2036, reel: false, icone: '🚀', titre: 'Premiers pas humains sur Mars' },
+  { id: 'amb-2039', annee: 2039, reel: false, icone: '🌳', titre: 'Le Sahel reverdit grâce à la grande muraille verte' },
+  { id: 'amb-2042', annee: 2042, reel: false, icone: '🛰️', titre: 'Le premier ascenseur spatial atteint l\'orbite' },
+  { id: 'amb-2044', annee: 2044, reel: false, icone: '🏭', titre: 'La dernière centrale à charbon s\'éteint' },
+  { id: 'amb-2045', annee: 2045, reel: false, icone: '💎', titre: "La mémoire de l'humanité gravée dans le cristal" },
+].map((s) => ({ credit: null, commons: null, fichier: `${s.id}.webp`, ...s, ambiance: true }));
+
+/** Tous les souvenirs qui flottent dans le ciel de l'accueil. */
+export const SOUVENIRS_CIEL = [...SOUVENIRS, ...SOUVENIRS_AMBIANCE];

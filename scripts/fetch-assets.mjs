@@ -126,8 +126,8 @@ if (manual.length) {
 }
 
 // Photos des souvenirs (Wikimedia Commons), lues dans src/data/souvenirs.js.
-const { SOUVENIRS } = await import('../src/data/souvenirs.js');
-const photos = SOUVENIRS.filter(s => s.credit);
+const { SOUVENIRS_CIEL } = await import('../src/data/souvenirs.js');
+const photos = SOUVENIRS_CIEL.filter(s => s.credit);
 
 const lines = ['# Crédits des assets 3D', '', '| Titre | Auteur | Licence | Lien |', '|---|---|---|---|',
   ...credits.map(c => `| ${c.title} | ${c.author} | ${c.license} | ${c.link} |`), '',

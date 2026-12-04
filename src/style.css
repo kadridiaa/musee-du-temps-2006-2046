@@ -142,10 +142,10 @@ html, body {
 #fondu {
   position: fixed;
   inset: 0;
-  background: #fff8e7;
+  background: #000;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.5s ease;
+  transition: opacity 0.6s ease;
 }
 #fondu.actif { opacity: 1; pointer-events: auto; }
 
@@ -173,3 +173,6 @@ html, body {
 }
 .etiquette-souvenir.visible { opacity: 1; }
 .etiquette-souvenir[hidden] { display: none; }
+
+/* Bouton « Retour » du hall, en haut à gauche. */
+.retour { margin-bottom: 0.9rem; }

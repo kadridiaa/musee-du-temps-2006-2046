@@ -29,3 +29,10 @@ public/assets/models/*/*/
 # Modèles bruts déposés à la racine (ex. musée Sketchfab de 51 Mo, compressé dans public/assets/models/musee/)
 /*.glb
 /*.zip
+
+# Dossiers sources déposés par l'équipe : leurs copies utiles sont intégrées dans src/ et public/
+/inventions/
+/terminal-pc-code/
+/gardien-du-temps/
+/musee2026-v2/
+/musee2026-v2 models/

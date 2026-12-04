@@ -27,6 +27,7 @@
 
     <section id="ui-hall" class="ui" hidden>
       <header class="titre">
+        <button id="retour" class="bouton secondaire retour">← Retour</button>
         <h1 tabindex="-1">Le Hall</h1>
         <p class="propos">Choisissez une époque.</p>
       </header>
@@ -34,8 +35,16 @@
         <nav aria-label="Salles du musée">
           <ul id="liste-salles"></ul>
         </nav>
-        <button id="retour" class="bouton secondaire">← Retour à l'accueil</button>
       </footer>
+    </section>
+
+    <section id="ui-salle" class="ui" hidden>
+      <header class="titre">
+        <button id="retour-salle" class="bouton secondaire retour">← Retour au hall</button>
+        <button id="retour-inventions" class="bouton secondaire retour" hidden>← Toutes les inventions</button>
+        <h1 tabindex="-1">Salle</h1>
+        <p class="propos"></p>
+      </header>
     </section>
 
     <div id="annonce" class="annonce" role="status" aria-live="polite"></div>

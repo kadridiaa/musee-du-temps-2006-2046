@@ -5,13 +5,24 @@ import * as THREE from 'three';
 
 const RIEN = { x0: 9, x1: 9, y0: 9, y1: 9 }; // hors écran : n'interdit rien
 
-/** Rectangle écran d'une boîte 3D (ex. le musée entier, parvis compris). */
-export function zoneBoite(boite, marge = 0.02) {
+/**
+ * Rectangle écran d'une boîte 3D (ex. le musée entier, parvis compris).
+ * `parent` (facultatif) : objet dont la transformation s'applique à la boîte (ex. le groupe qui « respire »).
+ */
+export function zoneBoite(boite, marge = 0.02, parent = null) {
   const coins = Array.from({ length: 8 }, () => new THREE.Vector3());
   return (camera) => {
     const { min, max } = boite;
     let i = 0;
-    for (const x of [min.x, max.x]) for (const y of [min.y, max.y]) for (const z of [min.z, max.z]) coins[i++].set(x, y, z).project(camera);
+    for (const x of [min.x, max.x]) {
+      for (const y of [min.y, max.y]) {
+        for (const z of [min.z, max.z]) {
+          coins[i].set(x, y, z);
+          if (parent) coins[i].applyMatrix4(parent.matrixWorld);
+          coins[i++].project(camera);
+        }
+      }
+    }
     return {
       x0: Math.min(...coins.map((c) => c.x)) - marge,
       x1: Math.max(...coins.map((c) => c.x)) + marge,

@@ -1,0 +1,49 @@
+TERMINAL IA 3D — PC rétro + terminal + bot NÉO (fichier unique, indépendant)
+==============================================================================
+
+CONTENU
+- terminal-ia-3d.html : tout le terminal dans UN fichier (PC beige années 90
+  en 3D : CRT avec terminal EN DIRECT sur l'écran, tour, clavier AZERTY,
+  souris, bureau, lampe ; commandes françaises ; bot NÉO avec hologramme ;
+  API d'intégration ; repli 2D complet).
+- models/tv_cctv_monitor.glb : skin alternatif (TV CCTV de Simon_M2099,
+  CC-BY-4.0) — active-le avec TERMINAL_IA3D_CONFIG.useTvMonitor = true.
+
+LANCER EN LOCAL
+  python3 -m http.server 8080   (puis ouvrir http://localhost:8080/terminal-ia-3d.html)
+  (ne pas ouvrir en file:// — les modules/CDN ont besoin de http)
+
+INTÉGRER DANS UN AUTRE PROJET (3 façons)
+1) IFRAME (le plus simple) :
+   <iframe src="terminal-ia-3d.html" style="width:100%;height:600px;border:0"></iframe>
+
+2) API JAVASCRIPT (même page) :
+   <script src="terminal-ia-3d.html"></script>  — non : charge la page dans
+   un iframe puis pilote-la, OU copie le <script> du fichier dans ta page.
+   API publique : window.TerminalIA3D
+     TerminalIA3D.init(config)        — démarre (config optionnelle)
+     TerminalIA3D.open() / .close()   — plein écran terminal on/off
+     TerminalIA3D.sendCommand("aide") — exécute une commande
+     TerminalIA3D.on(event, cb)       — écoute les événements
+     TerminalIA3D.setBotName("NÉO")   — renomme le bot
+     TerminalIA3D.registerCommand(nom, fn) — ajoute TA commande
+     TerminalIA3D.destroy()           — démonte proprement
+
+3) PANNEAU "INTÉGRATION" intégré : ouvre le terminal, tape `integrate` —
+   il affiche les snippets copier-coller (iframe + API) prêts à l'emploi.
+
+CONFIG (en haut du fichier, objet TERMINAL_IA3D_CONFIG)
+  useTvMonitor : false = PC beige (défaut) / true = TV CCTV GLB
+  botName, couleurs, sons (off par défaut), scanlines CRT on/off.
+
+COMMANDES DU TERMINAL (français)
+  aide · salles · salle N · visite · histoire · apropos · heure · date ·
+  echo · credits · version · integrate · clear — historique ↑/↓, Tab.
+
+DÉPENDANCES
+  Three.js via CDN (chaîne de repli cdnjs → jsDelivr → unpkg). Aucun
+  backend, aucune clé API. Si WebGL échoue → terminal 2D plein écran.
+
+CRÉDITS
+  TV CCTV Monitor par Simon_M2099 (Sketchfab, CC-BY-4.0) — skin alternatif.
+  Le PC beige est procédural (code), aucun asset externe requis.

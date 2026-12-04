@@ -1,0 +1,2044 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>Terminal IA 3D — NÉO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    color-scheme: dark;
+    --bg:#05070c;
+    --panel:#0a0f18;
+    --panel2:#0d1420;
+    --line:#1d2a3d;
+    --txt:#d7e6f5;
+    --dim:#7d93ad;
+    --accent:#22d3ee;
+    --accent2:#f5c542;
+    --green:#34e39a;
+    --red:#ff5d73;
+    --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+    --disp:'Orbitron',sans-serif;
+    --body:'Space Grotesk',system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--txt);font-family:var(--body);overflow:hidden}
+  button,[role="button"],input,select,summary{min-height:2.25rem}
+  button{font-family:var(--body);cursor:pointer}
+
+  /* ---------- 3D stage ---------- */
+  #stage{position:fixed;inset:0;background:radial-gradient(120% 90% at 50% 20%,#0b1220 0%,#05070c 60%,#02040a 100%)}
+  #stage canvas{display:block}
+
+  /* vignette + grain over the 3D view */
+  #vignette{position:fixed;inset:0;pointer-events:none;z-index:3;
+    background:radial-gradient(90% 75% at 50% 45%,transparent 55%,rgba(0,0,0,.55) 100%)}
+
+  /* ---------- Loading ---------- */
+  #loader{position:fixed;inset:0;z-index:60;background:#04060b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.1rem;transition:opacity .6s ease}
+  #loader.done{opacity:0;pointer-events:none}
+  #loader .logo{font-family:var(--disp);font-weight:900;font-size:clamp(1.4rem,4vw,2.4rem);letter-spacing:.18em;color:#eaf6ff}
+  #loader .logo span{color:var(--accent)}
+  #loader .sub{font-family:var(--mono);font-size:.78rem;color:var(--dim);letter-spacing:.08em}
+  #loadbar{width:min(320px,70vw);height:4px;background:#12203a;border-radius:2px;overflow:hidden}
+  #loadfill{height:100%;width:0%;background:linear-gradient(90deg,var(--accent),#7ef0ff);transition:width .3s ease}
+  #loadmsg{font-family:var(--mono);font-size:.72rem;color:var(--accent);min-height:1em}
+
+  /* ---------- HUD controls ---------- */
+  #hud{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:space-between;padding:.7rem .9rem calc(.7rem + env(safe-area-inset-bottom));pointer-events:none}
+  #hud .group{display:flex;flex-wrap:wrap;gap:.5rem;pointer-events:auto}
+  .hbtn{display:inline-flex;align-items:center;gap:.45rem;background:rgba(10,17,28,.82);border:1px solid var(--line);color:var(--txt);
+    border-radius:.55rem;padding:.45rem .8rem;font-size:.83rem;font-weight:500;backdrop-filter:blur(8px);transition:border-color .15s,background .15s}
+  .hbtn:hover{border-color:var(--accent);background:rgba(14,24,40,.92)}
+  .hbtn.on{border-color:var(--accent);color:var(--accent)}
+  .hbtn svg{width:15px;height:15px;flex:none}
+  #hint{position:fixed;top:.8rem;left:50%;transform:translateX(-50%);z-index:9;font-family:var(--mono);font-size:.72rem;color:var(--dim);
+    background:rgba(8,13,22,.6);border:1px solid rgba(29,42,61,.7);padding:.35rem .8rem;border-radius:99px;backdrop-filter:blur(6px);white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
+  #statusdot{position:fixed;top:.8rem;right:.9rem;z-index:9;display:flex;align-items:center;gap:.45rem;font-family:var(--mono);font-size:.7rem;color:var(--dim)}
+  #statusdot i{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green);display:block;animation:pulseDot 2.2s infinite}
+  @keyframes pulseDot{0%,100%{opacity:1}50%{opacity:.35}}
+
+  /* ---------- 2D terminal overlay ---------- */
+  #overlay{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;padding:1rem;background:rgba(2,4,9,.78);backdrop-filter:blur(6px)}
+  #overlay.open{display:flex}
+  .term-window{width:min(920px,100%);height:min(78vh,720px);display:flex;flex-direction:column;background:#04070d;border:1px solid #22344e;border-radius:.8rem;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.7),0 0 0 1px rgba(34,211,238,.08),0 0 60px rgba(34,211,238,.07)}
+  .term-bar{display:flex;align-items:center;gap:.5rem;padding:.55rem .9rem;background:linear-gradient(180deg,#101a2a,#0a111d);border-bottom:1px solid var(--line)}
+  .tdot{width:11px;height:11px;border-radius:50%}
+  .term-title{font-family:var(--mono);font-size:.75rem;color:var(--dim);margin-left:.4rem;letter-spacing:.05em;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .term-close{background:transparent;border:1px solid var(--line);color:var(--txt);border-radius:.45rem;padding:.2rem .7rem;font-size:.8rem}
+  .term-close:hover{border-color:var(--red);color:var(--red)}
+  #termout{flex:1;overflow-y:auto;padding:1rem 1.1rem;font-family:var(--mono);font-size:.86rem;line-height:1.55;white-space:pre-wrap;word-break:break-word;scrollbar-width:thin;scrollbar-color:#22344e transparent}
+  #termout::-webkit-scrollbar{width:8px}#termout::-webkit-scrollbar-thumb{background:#22344e;border-radius:4px}
+  .l-sys{color:#8fd8ff}.l-cmd{color:#fff}.l-cmd::before{content:""}
+  .l-bot{color:var(--green)}.l-err{color:var(--red)}.l-dim{color:var(--dim)}.l-acc{color:var(--accent2)}.l-txt{color:var(--txt)}
+  .prompt-echo{color:var(--accent);font-weight:700}
+  #chips{display:none;flex-wrap:wrap;gap:.45rem;padding:.55rem 1.1rem;border-top:1px dashed var(--line)}
+  #chips.show{display:flex}
+  .chip{background:#0b1626;border:1px solid var(--line);color:var(--accent);border-radius:99px;padding:.3rem .8rem;font-family:var(--mono);font-size:.74rem;min-height:2rem}
+  .chip:hover{border-color:var(--accent);background:#0e1e33}
+  .term-inputrow{display:flex;align-items:center;gap:.55rem;padding:.7rem 1.1rem;border-top:1px solid var(--line);background:#060b13}
+  .term-inputrow .ps1{font-family:var(--mono);font-size:.86rem;color:var(--accent);font-weight:700;white-space:nowrap}
+  #terminput{flex:1;background:transparent;border:0;outline:0;color:#fff;font-family:var(--mono);font-size:.9rem;caret-color:var(--accent);min-width:0}
+  .scanlines{position:relative}
+  .scanlines::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;
+    background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px);mix-blend-mode:multiply}
+  .crt{animation:crtFlicker 4s infinite}
+  @keyframes crtFlicker{0%,100%{opacity:1}97%{opacity:1}98%{opacity:.86}99%{opacity:.97}}
+
+  /* ---------- Panels (Intégration / Crédits) ---------- */
+  .modal{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;padding:1rem;background:rgba(2,4,9,.8);backdrop-filter:blur(6px)}
+  .modal.open{display:flex}
+  .modal-card{width:min(860px,100%);max-height:88vh;overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:.9rem;padding:1.4rem 1.5rem;box-shadow:0 30px 80px rgba(0,0,0,.7)}
+  .modal-card h2{font-family:var(--disp);font-size:1.05rem;letter-spacing:.1em;margin:.1rem 0 .8rem;color:#eaf6ff}
+  .modal-card h3{font-size:.95rem;margin:1.2rem 0 .4rem;color:var(--accent)}
+  .modal-card p,.modal-card li{font-size:.9rem;line-height:1.6;color:var(--txt)}
+  .modal-card .dim{color:var(--dim)}
+  .modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem}
+  .modal-x{background:transparent;border:1px solid var(--line);color:var(--txt);border-radius:.45rem;padding:.25rem .75rem}
+  .modal-x:hover{border-color:var(--red);color:var(--red)}
+  pre.code{background:#03060b;border:1px solid var(--line);border-radius:.6rem;padding:.9rem 1rem;overflow-x:auto;font-family:var(--mono);font-size:.76rem;line-height:1.55;color:#a9e7ff;white-space:pre}
+  table.api{width:100%;border-collapse:collapse;font-size:.85rem;margin:.4rem 0}
+  table.api th,table.api td{border-bottom:1px solid var(--line);padding:.45rem .5rem;text-align:left;vertical-align:top}
+  table.api th{color:var(--accent);font-family:var(--mono);font-size:.75rem;letter-spacing:.05em}
+  table.api td code{font-family:var(--mono);color:#a9e7ff;font-size:.8rem}
+  .copyrow{display:flex;gap:.5rem;align-items:center;margin-top:.5rem}
+  #copymsg{font-family:var(--mono);font-size:.75rem;color:var(--green)}
+
+  /* fallback banner */
+  #fallbackbar{position:fixed;top:3.2rem;left:50%;transform:translateX(-50%);z-index:11;display:none;max-width:92vw;
+    background:rgba(60,32,8,.92);border:1px solid #8a5a17;color:#ffd9a0;font-size:.8rem;padding:.5rem .9rem;border-radius:.55rem;font-family:var(--mono)}
+  #fallbackbar.show{display:block}
+
+  @media (max-width:640px){
+    #hint{display:none}
+    .term-window{height:92dvh}
+    #termout{font-size:.8rem}
+    #hud{justify-content:center}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .crt{animation:none}
+    #statusdot i{animation:none}
+  }
+</style>
+</head>
+<body>
+
+<div id="stage" aria-label="Scène 3D du terminal IA"></div>
+<div id="vignette"></div>
+
+<div id="loader" role="status" aria-live="polite">
+  <div class="logo">TERMINAL <span>IA·3D</span></div>
+  <div class="sub">NÉO — ASSISTANT DU MUSÉE 2026</div>
+  <div id="loadbar"><div id="loadfill"></div></div>
+  <div id="loadmsg">Initialisation…</div>
+</div>
+
+<div id="hint">Glisser : orbite · Molette : zoom · Cliquez l'écran ou tapez directement — le terminal écoute votre clavier</div>
+<div id="statusdot"><i></i><span id="statuslabel">NÉO · EN LIGNE</span></div>
+<div id="fallbackbar"></div>
+
+<div id="hud">
+  <div class="group">
+    <button class="hbtn" id="btn-open" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M7 20h10M12 17v3"/></svg>
+      Terminal plein écran
+    </button>
+    <button class="hbtn" id="btn-neo" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/></svg>
+      Parler à NÉO
+    </button>
+    <button class="hbtn" id="btn-cam" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+      Recentrer la caméra
+    </button>
+  </div>
+  <div class="group">
+    <button class="hbtn" id="btn-scan" type="button" aria-pressed="true">Scanlines CRT</button>
+    <button class="hbtn" id="btn-sound" type="button" aria-pressed="false">Son : off</button>
+    <button class="hbtn" id="btn-integ" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/></svg>
+      Intégration
+    </button>
+    <button class="hbtn" id="btn-credits" type="button">Crédits</button>
+  </div>
+</div>
+
+<!-- 2D terminal overlay (shares state with the 3D screen) -->
+<div id="overlay" role="dialog" aria-modal="true" aria-label="Terminal plein écran">
+  <div class="term-window" id="termwindow">
+    <div class="term-bar">
+      <span class="tdot" style="background:#ff5d73"></span>
+      <span class="tdot" style="background:#f5c542"></span>
+      <span class="tdot" style="background:#34e39a"></span>
+      <span class="term-title" id="termtitle">néo@musée2026 : ~/terminal-ia-3d — session partagée avec l'écran 3D</span>
+      <button class="term-close" id="btn-close" type="button">Fermer ✕</button>
+    </div>
+    <div id="termout" class="crt-target"></div>
+    <div id="chips" aria-label="Suggestions de NÉO"></div>
+    <form class="term-inputrow" id="termform" autocomplete="off">
+      <span class="ps1" id="ps1">visiteur@musée:~$</span>
+      <input id="terminput" type="text" spellcheck="false" autocomplete="off" autocapitalize="off"
+             aria-label="Saisie du terminal" placeholder="Tapez « aide » ou « neo » pour parler à NÉO…" />
+    </form>
+  </div>
+</div>
+
+<!-- Intégration panel -->
+<div class="modal" id="modal-integ" role="dialog" aria-modal="true" aria-label="Guide d'intégration">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2>INTÉGRATION — TERMINAL IA 3D</h2>
+      <button class="modal-x" data-close="modal-integ" type="button">Fermer ✕</button>
+    </div>
+    <p>Le terminal est <strong>100&nbsp;% indépendant</strong> : un seul fichier HTML, aucune base de données,
+    aucun serveur. Il se dépose tel quel dans Musée 2026 — ou n'importe quel site — de deux façons.</p>
+
+    <h3>Option A — iframe (la plus simple, isolation totale)</h3>
+    <pre class="code" id="snippet-iframe">&lt;iframe src="terminal-ia-3d.html"
+        style="width:100%;height:640px;border:0;border-radius:12px"
+        title="Terminal IA 3D — NÉO"&gt;&lt;/iframe&gt;</pre>
+
+    <h3>Option B — inclusion directe + API JavaScript</h3>
+    <pre class="code" id="snippet-api">&lt;!-- 1. Déposez le fichier à côté de votre page, puis : --&gt;
+&lt;div id="mon-terminal" style="width:100%;height:640px"&gt;&lt;/div&gt;
+&lt;script src="terminal-ia-3d.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+  // 2. Initialisez-le où vous voulez :
+  TerminalIA3D.init('#mon-terminal', {
+    botName: 'NÉO',
+    accent: '#22d3ee',
+    welcome: 'Bienvenue au Musée 2026'
+  });
+
+  // 3. Pilotez-le depuis votre code :
+  TerminalIA3D.sendCommand('salles');
+  TerminalIA3D.on('command', function (e) { console.log(e.cmd); });
+  TerminalIA3D.on('bot:message', function (e) { console.log(e.text); });
+
+  // 4. Ajoutez vos propres commandes :
+  TerminalIA3D.registerCommand('bonjour-musee', {
+    desc: 'Commande du musée hôte',
+    run: function (args, api) { api.print('Bienvenue !', 'bot'); }
+  });
+&lt;/script&gt;</pre>
+    <div class="copyrow">
+      <button class="hbtn" id="btn-copy" type="button">Copier le snippet API</button>
+      <span id="copymsg" role="status"></span>
+    </div>
+
+    <h3>Référence de l'API — <span class="dim">window.TerminalIA3D</span></h3>
+    <table class="api">
+      <tr><th>Méthode</th><th>Rôle</th></tr>
+      <tr><td><code>init(container, options)</code></td><td>Monte le terminal dans un élément (sélecteur ou nœud DOM). Options : botName, accent, welcome, sound, scanlines.</td></tr>
+      <tr><td><code>open() / close()</code></td><td>Ouvre / ferme le terminal plein écran 2D (même état que l'écran 3D).</td></tr>
+      <tr><td><code>sendCommand(cmd)</code></td><td>Exécute une commande comme si l'utilisateur l'avait tapée.</td></tr>
+      <tr><td><code>on(event, cb)</code></td><td>Événements : <code>ready</code>, <code>open</code>, <code>close</code>, <code>command</code>, <code>bot:message</code>, <code>mode</code>.</td></tr>
+      <tr><td><code>setBotName(name)</code></td><td>Renomme le bot à chaud (prompt, hologramme, réponses).</td></tr>
+      <tr><td><code>registerCommand(name, {desc, run})</code></td><td>Ajoute une commande personnalisée, visible dans <code>aide</code>.</td></tr>
+      <tr><td><code>destroy()</code></td><td>Démonte proprement la scène 3D et les écouteurs.</td></tr>
+    </table>
+    <p class="dim">Configuration : tout est regroupé dans l'objet <code>TERMINAL_IA3D_CONFIG</code> en tête du
+    script du fichier (couleurs, nom du bot, texte d'accueil, salles du musée). Les commandes du musée hôte
+    peuvent aussi être injectées via <code>window.TERMINAL_IA3D_CONFIG</code> avant le chargement du fichier.</p>
+  </div>
+</div>
+
+<!-- Crédits panel -->
+<div class="modal" id="modal-credits" role="dialog" aria-modal="true" aria-label="Crédits">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2>CRÉDITS</h2>
+      <button class="modal-x" data-close="modal-credits" type="button">Fermer ✕</button>
+    </div>
+    <p><strong>Terminal IA 3D</strong> — borne interactive du <strong>Musée 2026</strong>,
+    « 2046 — Ce que nous avons survécu », réalisée pour la Nuit de l'Info 2026.</p>
+    <p>Scène 3D temps réel (Three.js, matériaux PBR, éclairage trois points, ombres douces, tone mapping ACES),
+    écran du terminal rendu en direct sur la borne via CanvasTexture, bot conversationnel <strong>NÉO</strong>
+    100&nbsp;% local — aucune donnée ne quitte le navigateur.</p>
+    <p><strong>NÉO-PC 2046</strong> — le terminal vit désormais dans un PC de bureau des années 90,
+    entièrement modélisé dans le fichier : moniteur CRT beige au tube bombé 4:3 (fentes d'aération,
+    badge, molettes, LED), boîtier desktop (disquette 3,5", tiroir CD, LED disque qui clignote),
+    clavier AZERTY à câble spiralé, souris à boule sur son tapis, bureau en bois, lampe de banquier,
+    disquettes et mug de café. Textures du plastique jauni, du bois et des étiquettes générées
+    procéduralement ; l'écran du terminal est rendu en direct sur le tube (CanvasTexture).</p>
+    <p><strong>Moniteur TV CCTV</strong> — peau alternative conservée : modèle 3D « TV CCTV Monitor »
+    de <strong>Simon_M2099</strong> (Sketchfab), licence <strong>CC-BY-4.0</strong>, fourni par
+    l'utilisateur, réactivable via l'option <code>useTvMonitor</code> de la configuration.</p>
+    <p class="dim" id="modelcredit">PC rétro : assemblage…</p>
+    <p class="dim">Typographies : Orbitron, Space Grotesk, JetBrains Mono (Google Fonts, licences OFL).
+    Moteur 3D : Three.js (licence MIT). Poste rétro et hologramme générés procéduralement dans le fichier.</p>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+   TERMINAL IA 3D — fichier autonome (aucun build, aucun serveur)
+   ---------------------------------------------------------------------
+   CONFIGURATION : tout se règle ici (ou via window.TERMINAL_IA3D_CONFIG
+   défini AVANT ce script par la page hôte).
+   ===================================================================== */
+var TERMINAL_IA3D_CONFIG = (function () {
+  var defaults = {
+    botName: 'NÉO',
+    accent: '#22d3ee',
+    accent2: '#f5c542',
+    welcome: 'Bienvenue au Musée 2026 — « 2046 : Ce que nous avons survécu ».',
+    promptUser: 'visiteur',
+    promptHost: 'musée',
+    sound: false,          // sons de frappe (WebAudio) — désactivés par défaut
+    scanlines: true,       // effet CRT sur l'écran
+    typingSpeed: 12,       // ms par caractère pour les réponses du bot
+    version: '2.0.0',
+    // Peau par défaut : le PC rétro années 90 construit procéduralement ci-dessous.
+    // useTvMonitor: true réactive l'ancienne peau « moniteur TV CCTV » (modèle GLB
+    // fourni par l'utilisateur) — chaîne : URL hébergée, puis fichier local models/.
+    useTvMonitor: false,
+    monitorUrls: [
+      'https://muse.ai/files/1274779865726706/2379962339524550/18onqpi2q39mzxrfxbz83j7m/tv_cctv_monitor.glb',
+      'models/tv_cctv_monitor.glb'
+    ],
+    monitorHeight: 2.35    // hauteur cible du moniteur dans la scène (unités 3D)
+  };
+  var ext = (typeof window !== 'undefined' && window.TERMINAL_IA3D_CONFIG) || {};
+  for (var k in ext) defaults[k] = ext[k];
+  return defaults;
+})();
+
+/* ---------------- Données du Musée 2026 ---------------- */
+var MUSEUM = {
+  title: 'Musée 2026',
+  story: '2046 — Ce que nous avons survécu',
+  rooms: [
+    { id: 1, name: "L'Âge d'Or", years: '2006 – 2026',
+      desc: "Vingt ans d'euphorie numérique : le web partout, les écrans dans toutes les poches, les données qui explosent. Le musée s'ouvre sur ce monde brillant et insouciant.",
+      exhibits: ['Le Premier Smartphone — l\'objet qui a mis Internet dans toutes les poches.',
+                 'La Tour des Données — une spirale lumineuse de tout ce que l\'humanité a publié.',
+                 'La Toile Mondiale — la carte vivante des câbles qui relient les continents.'] },
+    { id: 2, name: 'La Chute', years: '2027 – 2032',
+      desc: "La Troisième Guerre mondiale éclate. Les réseaux tombent, les villes s'éteignent. Cette salle sombre, aux colonnes brisées, garde la mémoire de ce qui a été perdu.",
+      exhibits: ['Le Mémorial des Bougies — une flamme pour chaque ville éteinte.',
+                 'Le Drone Tombé — un drone de secours retrouvé dans les décombres.',
+                 'Le Virus — le ver informatique qui a paralysé les hôpitaux en 2029.'] },
+    { id: 3, name: 'La Reconstruction', years: '2033 – 2038',
+      desc: "On rebâtit : écoles, ponts, réseaux sobres et réparables. Au centre, un arbre pousse à travers le béton — la vie reprend ses droits.",
+      exhibits: ["L'Arbre de la Reconstruction — planté le jour de l'armistice, il pousse encore.",
+                 'La Première École — la première classe rouverte après la guerre.',
+                 'Le Pont Relevé — la maquette du premier pont reconstruit, pierre par pierre.'] },
+    { id: 4, name: 'La Renaissance', years: '2039 – 2044',
+      desc: "L'art revient au centre de la vie. Les machines deviennent des partenaires de création, les places se remplissent de musique et de couleurs.",
+      exhibits: ['La Sphère des Arts — une sphère de lumière qui réagit à la musique.',
+                 'Le Robot Artiste — il peint un tableau différent chaque jour.',
+                 'Le Serpent de Bronze — la statue retrouvée intacte sous les ruines.'] },
+    { id: 5, name: "L'Aube", years: '2045 – 2046',
+      desc: "Le regard se tourne vers le ciel et vers demain. La visite se termine devant un socle vide : la dernière œuvre, c'est la vôtre — laissez un mot dans le livre d'or.",
+      exhibits: ["L'Astronaute — le premier retour habité vers la Lune, en 2045.",
+                 'La Fusée de l\'Aube — celle qui a rouvert la route des étoiles.',
+                 "Le Socle Vide — réservé à l'œuvre que VOUS créerez."] }
+  ],
+  jokes: [
+    "Pourquoi les plongeurs plongent-ils toujours en arrière ? Parce que sinon, ils tombent dans le bateau.",
+    "Que dit un bit à l'autre ? On se retrouve dans le bus.",
+    "Pourquoi les musées ne font-ils jamais de blagues sur les statues ? Parce qu'elles restent de marbre.",
+    "Combien faut-il de développeurs pour changer une ampoule ? Aucun : c'est un problème de hardware.",
+    "Que fait un robot quand il est fatigué ? Il se met en veille… prolongée."
+  ]
+};
+
+/* ---------------- Mini bus d'événements ---------------- */
+function makeEmitter() {
+  var map = {};
+  return {
+    on: function (ev, cb) { (map[ev] = map[ev] || []).push(cb); },
+    off: function (ev, cb) { if (map[ev]) map[ev] = map[ev].filter(function (f) { return f !== cb; }); },
+    emit: function (ev, data) { (map[ev] || []).slice().forEach(function (f) { try { f(data || {}); } catch (e) {} }); }
+  };
+}
+
+/* =====================================================================
+   MOTEUR DU TERMINAL — état unique, partagé entre l'écran 3D
+   (CanvasTexture) et le terminal plein écran 2D.
+   ===================================================================== */
+var TerminalCore = (function () {
+  var CFG = TERMINAL_IA3D_CONFIG;
+  var bus = makeEmitter();
+  var lines = [];            // {text, cls}
+  var history = [];
+  var histIdx = -1;
+  var input = '';
+  var mode = 'shell';        // 'shell' | 'chat'
+  var booted = false;
+  var typing = false;
+  var customCommands = {};   // registerCommand()
+
+  function push(text, cls) {
+    lines.push({ text: String(text), cls: cls || 'txt' });
+    if (lines.length > 300) lines.splice(0, lines.length - 300);
+    bus.emit('render');
+  }
+  function print(text, cls) { String(text).split('\n').forEach(function (l) { push(l, cls); }); }
+
+  /* ----- effet machine à écrire pour le bot ----- */
+  var typeTimer = null;
+  function botSay(text, done) {
+    typing = true;
+    bus.emit('bot:typing', { active: true });
+    var prefix = CFG.botName + ' › ';
+    var line = { text: prefix, cls: 'bot' };
+    lines.push(line);
+    var i = 0;
+    var full = String(text);
+    clearInterval(typeTimer);
+    typeTimer = setInterval(function () {
+      i += 2;
+      line.text = prefix + full.slice(0, i);
+      bus.emit('render');
+      if (i >= full.length) {
+        clearInterval(typeTimer);
+        typing = false;
+        bus.emit('bot:typing', { active: false });
+        bus.emit('bot:message', { text: full });
+        if (done) done();
+      }
+    }, CFG.typingSpeed);
+    bus.emit('render');
+  }
+
+  function roomListText() {
+    var out = ['LES 5 SALLES DU MUSÉE 2026 — « ' + MUSEUM.story + ' »', ''];
+    MUSEUM.rooms.forEach(function (r) {
+      out.push('  SALLE ' + r.id + ' · ' + r.name.toUpperCase() + '  (' + r.years + ')');
+    });
+    out.push('', 'Tapez « salle 2 » (ou visite) pour explorer une salle.');
+    return out.join('\n');
+  }
+  function roomDetail(n) {
+    var r = MUSEUM.rooms[n - 1];
+    if (!r) { print("Cette salle n'existe pas — le musée compte 5 salles (1 à 5).", 'err'); return; }
+    print('SALLE ' + r.id + ' · ' + r.name.toUpperCase() + ' (' + r.years + ')', 'acc');
+    print(r.desc, 'txt');
+    print('Œuvres exposées :', 'dim');
+    r.exhibits.forEach(function (e) { print('  • ' + e, 'txt'); });
+  }
+  function tourText() {
+    var out = ['VISITE GUIDÉE — LE PARCOURS EN 7 ÉTAPES', ''];
+    out.push('  1. Le Hall — le Globe terrestre et la statue du Serpent vous accueillent.');
+    MUSEUM.rooms.forEach(function (r, i) {
+      out.push('  ' + (i + 2) + '. Salle ' + r.id + ' · ' + r.name + ' (' + r.years + ') — ' + r.exhibits[0].split('—')[0].trim() + '.');
+    });
+    out.push('  7. Le Livre d\'or — devant le Socle Vide, laissez le mot qui terminera la visite.');
+    out.push('', 'Durée conseillée : 20 à 30 minutes. Tapez « salle N » pour le détail d\'une salle.');
+    return out.join('\n');
+  }
+
+  var COMMANDS = {
+    aide: { desc: 'Affiche cette aide', run: function () {
+      print('COMMANDES DISPONIBLES', 'acc');
+      var all = Object.keys(COMMANDS).concat(Object.keys(customCommands)).sort();
+      all.forEach(function (name) {
+        var c = COMMANDS[name] || customCommands[name];
+        print('  ' + (name + '            ').slice(0, 14) + c.desc, 'txt');
+      });
+      print('', 'dim');
+      print('Astuce : ↑ / ↓ pour l\'historique, Tab pour compléter, « neo » pour discuter avec ' + CFG.botName + '.', 'dim');
+    }},
+    help: { desc: 'Alias de « aide »', run: function () { COMMANDS.aide.run(); } },
+    clear: { desc: 'Efface l\'écran', run: function () { lines = []; bus.emit('render'); } },
+    cls: { desc: 'Alias de « clear »', run: function () { COMMANDS.clear.run(); } },
+    apropos: { desc: 'À propos du Musée 2026', run: function () {
+      print(MUSEUM.title.toUpperCase() + ' — « ' + MUSEUM.story + ' »', 'acc');
+      print("Un musée imaginaire de 2046 qui raconte vingt ans d'histoire : l'euphorie numérique, la chute, puis la reconstruction et la renaissance. Cinq salles, quinze œuvres, une seule question : que garderons-nous de ce que nous avons survécu ?", 'txt');
+      print('Projet réalisé pour la Nuit de l\'Info 2026 (20e édition, nuit du 3 au 4 décembre 2026).', 'dim');
+    }},
+    about: { desc: 'Alias de « apropos »', run: function () { COMMANDS.apropos.run(); } },
+    salles: { desc: 'Liste les 5 salles du musée', run: function () { print(roomListText(), 'txt'); } },
+    rooms: { desc: 'Alias de « salles »', run: function () { COMMANDS.salles.run(); } },
+    salle: { desc: 'Détail d\'une salle : « salle 2 »', run: function (args) {
+      var n = parseInt(args[0], 10);
+      if (!n) { print('Usage : salle <1-5>. Exemple : salle 2', 'err'); return; }
+      roomDetail(n);
+    }},
+    visite: { desc: 'Le parcours de visite guidée', run: function () { print(tourText(), 'txt'); } },
+    histoire: { desc: 'L\'histoire racontée par le musée, 2006 → 2046', run: function () {
+      print('2006 → 2046 : L\'HISTOIRE EN CINQ ACTES', 'acc');
+      MUSEUM.rooms.forEach(function (r) { print('  ' + r.years + ' · ' + r.name + ' — ' + r.desc.split('.')[0] + '.', 'txt'); });
+    }},
+    heure: { desc: 'Affiche l\'heure actuelle', run: function () {
+      print('Il est ' + new Date().toLocaleTimeString('fr-FR') + ' (heure locale).', 'txt');
+    }},
+    time: { desc: 'Alias de « heure »', run: function () { COMMANDS.heure.run(); } },
+    date: { desc: 'Affiche la date du jour', run: function () {
+      print(new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + '.', 'txt');
+    }},
+    echo: { desc: 'Répète le texte : « echo bonjour »', run: function (args) { print(args.join(' '), 'txt'); } },
+    neo: { desc: 'Parler au bot ' + 'IA (mode discussion)', run: function () { enterChat(); } },
+    bot: { desc: 'Alias de « neo »', run: function () { enterChat(); } },
+    credits: { desc: 'Crédits du projet', run: function () {
+      print('TERMINAL IA 3D — borne interactive du Musée 2026.', 'txt');
+      print('Scène 3D : Three.js (MIT) · Typographies : Orbitron, Space Grotesk, JetBrains Mono (OFL).', 'dim');
+      print('Poste : NÉO-PC 2046, PC rétro années 90 procédural (CRT beige, clavier AZERTY, souris à boule).', 'dim');
+      print('Peau alternative : « TV CCTV Monitor » de Simon_M2099 (Sketchfab, CC-BY-4.0), option useTvMonitor.', 'dim');
+      print('Bot ' + CFG.botName + ' : moteur de règles 100 % local, aucune donnée envoyée sur un serveur.', 'dim');
+      print('Équipe Musée 2026 — Nuit de l\'Info 2026.', 'dim');
+    }},
+    version: { desc: 'Version du terminal', run: function () {
+      print('Terminal IA 3D v' + CFG.version + ' — moteur ' + CFG.botName + ' Core, rendu Three.js, fichier autonome.', 'txt');
+    }},
+    integrate: { desc: 'Comment intégrer ce terminal ailleurs', run: function () {
+      print('INTÉGRATION RAPIDE', 'acc');
+      print('Ce terminal est un fichier HTML unique et autonome. Deux options :', 'txt');
+      print('  A · iframe : <iframe src="terminal-ia-3d.html"></iframe>', 'txt');
+      print('  B · API JS : TerminalIA3D.init(sel, opts), .sendCommand(), .on(), .registerCommand()', 'txt');
+      print('Ouvrez le panneau « Intégration » (bouton en bas de l\'écran) pour le snippet complet à copier-coller.', 'dim');
+    }},
+    scanlines: { desc: 'Active / coupe l\'effet CRT', run: function () { bus.emit('toggle-scanlines'); print('Effet CRT basculé.', 'dim'); } },
+    son: { desc: 'Active / coupe les sons de frappe', run: function () { bus.emit('toggle-sound'); } },
+    ecran: { desc: 'Ouvre le terminal plein écran 2D', run: function () { bus.emit('open-overlay'); } }
+  };
+
+  function enterChat() {
+    if (mode === 'chat') { print('Vous discutez déjà avec ' + CFG.botName + '. Tapez « quitter » pour revenir au terminal.', 'dim'); return; }
+    mode = 'chat';
+    bus.emit('mode', { mode: mode });
+    bus.emit('render');
+    botSay("Bonjour, je suis " + CFG.botName + ", l'assistant du Musée 2026. Posez-moi une question sur les salles, l'histoire de 2006 à 2046, les œuvres ou la visite — ou demandez-moi une blague. Tapez « quitter » pour revenir au terminal.");
+  }
+  function exitChat() {
+    mode = 'shell';
+    bus.emit('mode', { mode: mode });
+    print('Fin de la discussion. Vous êtes de retour dans le terminal — tapez « aide » pour les commandes.', 'dim');
+    bus.emit('render');
+  }
+
+  /* ---------------- LE BOT NÉO (règles, 100 % local) ---------------- */
+  function norm(s) {
+    return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[?!.,;:'"]/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  function has(t) { return function (s) { return t.some(function (w) { return s.indexOf(w) !== -1; }); }; }
+
+  function botAnswer(raw) {
+    var s = norm(raw);
+    var roomByName = [
+      { n: 1, keys: ['age d or', 'age dor', 'salle 1', 'premiere salle'] },
+      { n: 2, keys: ['chute', 'guerre', 'salle 2', 'deuxieme salle'] },
+      { n: 3, keys: ['reconstruction', 'salle 3', 'troisieme salle'] },
+      { n: 4, keys: ['renaissance', 'salle 4', 'quatrieme salle'] },
+      { n: 5, keys: ['aube', 'salle 5', 'cinquieme salle', 'socle'] }
+    ];
+    if (/^(quitter|exit|stop|aurevoir terminal|bye terminal)$/.test(s) || s === 'quitter' || s === 'exit') { exitChat(); return; }
+    if (has(['bonjour', 'salut', 'hello', 'coucou', 'bonsoir'])(s)) {
+      botSay("Bonjour ! Bienvenue au Musée 2026. Voulez-vous découvrir les 5 salles, suivre la visite guidée, ou entendre l'histoire de 2006 à 2046 ?");
+      return;
+    }
+    if (has(['blague', 'drole', 'rire', 'marrant'])(s)) {
+      botSay(MUSEUM.jokes[Math.floor(Math.random() * MUSEUM.jokes.length)]);
+      return;
+    }
+    if (has(['merci'])(s)) { botSay("Avec plaisir ! C'est pour cela que je suis là. Autre chose — une salle, une œuvre, la visite ?"); return; }
+    // Mention directe d'une salle (nom, thème ou numéro) → sa fiche, quel que soit le reste de la phrase.
+    for (var ri = 0; ri < roomByName.length; ri++) {
+      if (roomByName[ri].keys.some(function (k) { return s.indexOf(k) !== -1; })) {
+        var rr = MUSEUM.rooms[roomByName[ri].n - 1];
+        botSay('Salle ' + rr.id + ' · ' + rr.name + ' (' + rr.years + '). ' + rr.desc + ' Œuvres : ' + rr.exhibits.map(function (e) { return e.split('—')[0].trim(); }).join(' · ') + '.');
+        return;
+      }
+    }
+    if (has(['qui es tu', 'qui es-tu', 'ton nom', 'tu t appelles', 't es qui', 'tes qui'])(s)) {
+      botSay("Je suis " + CFG.botName + ", le gardien numérique du Musée 2026. Je vis dans cette borne depuis 2046, je connais chaque salle et chaque œuvre — et je ne dors jamais, ce qui est pratique pour un musée.");
+      return;
+    }
+    if (has(['visite', 'visiter', 'parcours', 'guide', 'par ou commencer', 'commencer'])(s)) {
+      botSay("La visite guidée compte 7 étapes : le Hall, puis les 5 salles dans l'ordre chronologique, et le Livre d'or devant le Socle Vide. Comptez 20 à 30 minutes. Tapez « visite » dans le terminal pour le parcours détaillé — ou demandez-moi une salle précise.");
+      return;
+    }
+    if (has(['histoire', 'raconte', '2006', '2046', 'resume', 'scenario'])(s)) {
+      botSay("Voici l'histoire : de 2006 à 2026, c'est l'Âge d'Or du numérique. Puis vient La Chute (2027-2032), la guerre et l'effondrement des réseaux. L'humanité rebâtit pendant la Reconstruction (2033-2038), l'art refleurit avec la Renaissance (2039-2044), et tout s'achève sur L'Aube (2045-2046) : le retour vers les étoiles. Cinq salles, cinq actes.");
+      return;
+    }
+    if (has(['horaire', 'heure', 'ouvert', 'ouvre', 'ferme', 'quand'])(s)) {
+      botSay("Le musée de 2046 ne ferme jamais : la borne et moi sommes disponibles à toute heure. Pour la Nuit de l'Info, la visite dure toute la nuit du 3 au 4 décembre 2026 !");
+      return;
+    }
+    if (has(['oeuvre', 'exposition', 'expose', 'tableau', 'statue', 'objet'])(s)) {
+      botSay("Le musée expose 15 œuvres, 3 par salle. Mes préférées : la Tour des Données (salle 1), le Mémorial des Bougies (salle 2) et le Robot Artiste (salle 4). Demandez-moi « salle 1 » à « salle 5 » pour le détail d'une salle.");
+      return;
+    }
+    if (has(['astronaute', 'fusee', 'lune', 'espace'])(s)) {
+      botSay("Direction la salle 5, L'Aube : vous y trouverez l'Astronaute du premier retour habité vers la Lune (2045) et la Fusée qui a rouvert la route des étoiles.");
+      return;
+    }
+    if (has(['robot'])(s)) {
+      botSay("Le Robot Artiste vous attend en salle 4, la Renaissance : il peint un tableau différent chaque jour depuis 2039. Entre nous, il a plus de talent que certains humains.");
+      return;
+    }
+    if (has(['virus', 'drone', 'smartphone', 'telephone'])(s)) {
+      botSay("Ces objets racontent chacun un tournant : le Smartphone a ouvert l'Âge d'Or (salle 1), le Drone tombé et le Virus témoignent de La Chute (salle 2). Tapez « salle 1 » ou « salle 2 » pour leur histoire complète.");
+      return;
+    }
+    if (has(['aide', 'aider', 'que sais tu faire', 'tu sais faire quoi', 'commande'])(s)) {
+      botSay("Je peux : présenter les 5 salles et leurs œuvres, raconter l'histoire 2006 → 2046, décrire la visite guidée, et raconter des blagues (sur demande, je ne force personne). Essayez : « parle-moi de la chute » ou « quelles sont les salles ? ».");
+      return;
+    }
+    if (has(['salle', 'salles', 'piece', 'pieces', 'combien'])(s)) {
+      botSay("Le musée compte 5 salles : 1 · L'Âge d'Or (2006-2026), 2 · La Chute (2027-2032), 3 · La Reconstruction (2033-2038), 4 · La Renaissance (2039-2044), 5 · L'Aube (2045-2046). Laquelle voulez-vous visiter ?");
+      return;
+    }
+    if (has(['au revoir', 'bye', 'a plus', 'bonne nuit'])(s)) {
+      botSay("Au revoir, et merci de votre visite ! Le Socle Vide vous attend en salle 5 si vous voulez laisser une trace. Tapez « quitter » pour fermer la discussion.");
+      return;
+    }
+    if (has(['comment', 'ca va', 'la forme'])(s)) {
+      botSay("Je vais très bien : mes circuits sont au vert et le musée est calme. Et vous, prêt pour la visite ?");
+      return;
+    }
+    botSay("Hmm, je n'ai pas la réponse à ça — je suis un gardien de musée, pas un oracle. Je connais très bien : les 5 salles, les 15 œuvres, l'histoire de 2006 à 2046 et la visite guidée. Essayez par exemple « parle-moi de la Renaissance ».");
+  }
+
+  /* ---------------- Exécution ---------------- */
+  function execute(raw) {
+    var cmdline = String(raw || '').trim();
+    if (!cmdline) return;
+    history.unshift(cmdline);
+    if (history.length > 60) history.pop();
+    histIdx = -1;
+    push(promptText() + ' ' + cmdline, 'cmd');
+    bus.emit('command', { cmd: cmdline, mode: mode });
+    if (mode === 'chat') { botAnswer(cmdline); return; }
+    var parts = cmdline.split(/\s+/);
+    var name = parts[0].toLowerCase();
+    var args = parts.slice(1);
+    if (name === 'salle' || name === 'room') { COMMANDS.salle.run(args); bus.emit('render'); return; }
+    var fn = COMMANDS[name] || customCommands[name];
+    if (fn) { try { fn.run(args, api); } catch (e) { print('Erreur interne : ' + e.message, 'err'); } }
+    else print('Commande inconnue : « ' + name + ' ». Tapez « aide » pour la liste, ou « neo » pour demander à ' + CFG.botName + '.', 'err');
+    bus.emit('render');
+  }
+
+  function promptText() {
+    return mode === 'chat' ? ('vous ›') : (CFG.promptUser + '@' + CFG.promptHost + ':~$');
+  }
+
+  function completions(prefix) {
+    var all = Object.keys(COMMANDS).concat(Object.keys(customCommands));
+    if (prefix === 'salle ') return [];
+    return all.filter(function (c) { return c.indexOf(prefix.toLowerCase()) === 0; });
+  }
+
+  var api = {
+    print: print,
+    botSay: botSay,
+    config: CFG,
+    museum: MUSEUM,
+    getMode: function () { return mode; }
+  };
+
+  /* ---------------- Boot ---------------- */
+  function boot() {
+    if (booted) return;
+    booted = true;
+    var seq = [
+      [0,    '══════════════════════════════', 'sys'],
+      [60,   '  TERMINAL IA 3D · v' + CFG.version, 'sys'],
+      [120,  '  Noyau ' + CFG.botName + ' Core — démarrage', 'sys'],
+      [180,  '══════════════════════════════', 'sys'],
+      [320,  '[ .. ] Rendu 3D temps réel .................. chargement', 'dim'],
+      [480,  '[ .. ] Écran holographique .................. chargement', 'dim'],
+      [640,  '[ OK ] Mémoire du Musée 2026 ................ 15 œuvres', 'dim'],
+      [800,  '[ OK ] Module conversationnel ' + CFG.botName + ' ............ en ligne', 'dim'],
+      [980,  '', 'txt'],
+      [1000, CFG.welcome, 'acc'],
+      [1180, 'Tapez « aide » pour les commandes, ou « neo » pour discuter avec ' + CFG.botName + '.', 'txt'],
+      [1240, '', 'txt']
+    ];
+    seq.forEach(function (step) {
+      setTimeout(function () { push(step[1], step[2]); }, step[0]);
+    });
+    setTimeout(function () { bus.emit('ready'); }, 1300);
+  }
+
+  return {
+    bus: bus, api: api, boot: boot, execute: execute, print: print, botSay: botSay,
+    getLines: function () { return lines; },
+    getInput: function () { return input; },
+    setInput: function (v) { input = v; bus.emit('render'); },
+    getMode: function () { return mode; },
+    promptText: promptText,
+    isTyping: function () { return typing; },
+    historyPrev: function (cur) {
+      if (!history.length) return cur;
+      histIdx = Math.min(histIdx + 1, history.length - 1);
+      return history[histIdx];
+    },
+    historyNext: function () {
+      histIdx = Math.max(histIdx - 1, -1);
+      return histIdx === -1 ? '' : history[histIdx];
+    },
+    completions: completions,
+    registerCommand: function (name, def) {
+      if (def && typeof def.run === 'function') customCommands[String(name).toLowerCase()] = def;
+    },
+    setBotName: function (name) { if (name) { CFG.botName = String(name); bus.emit('render'); } },
+    config: CFG
+  };
+})();
+
+/* =====================================================================
+   AUDIO — sons de frappe WebAudio (désactivés par défaut)
+   ===================================================================== */
+var SoundFX = (function () {
+  var ctx = null, enabled = TERMINAL_IA3D_CONFIG.sound === true;
+  function ensure() {
+    if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ctx = null; } }
+    if (ctx && ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+  return {
+    isOn: function () { return enabled; },
+    toggle: function () { enabled = !enabled; if (enabled) ensure(); return enabled; },
+    key: function () {
+      if (!enabled) return;
+      var c = ensure(); if (!c) return;
+      var o = c.createOscillator(), g = c.createGain();
+      o.type = 'square'; o.frequency.value = 1400 + Math.random() * 600;
+      g.gain.setValueAtTime(0.015, c.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.03);
+      o.connect(g); g.connect(c.destination);
+      o.start(); o.stop(c.currentTime + 0.035);
+    },
+    blip: function (freq) {
+      if (!enabled) return;
+      var c = ensure(); if (!c) return;
+      var o = c.createOscillator(), g = c.createGain();
+      o.type = 'sine'; o.frequency.value = freq || 880;
+      g.gain.setValueAtTime(0.04, c.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.12);
+      o.connect(g); g.connect(c.destination);
+      o.start(); o.stop(c.currentTime + 0.13);
+    }
+  };
+})();
+
+/* =====================================================================
+   ÉCRAN 3D — le terminal dessiné sur un canvas → CanvasTexture.
+   Même état que l'overlay 2D (TerminalCore).
+   ===================================================================== */
+var ScreenCanvas = (function () {
+  var W = 1024, H = 640;
+  var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  var g = cv.getContext('2d');
+  var cursorOn = true;
+  setInterval(function () { cursorOn = !cursorOn; TerminalCore.bus.emit('render'); }, 530);
+
+  function draw(state) {
+    // fond : dégradé profond + lueur
+    var grad = g.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, '#06121f'); grad.addColorStop(0.5, '#040a13'); grad.addColorStop(1, '#030710');
+    g.fillStyle = grad; g.fillRect(0, 0, W, H);
+    var glow = g.createRadialGradient(W / 2, H * 0.32, 40, W / 2, H * 0.32, 620);
+    glow.addColorStop(0, 'rgba(34,211,238,0.10)'); glow.addColorStop(1, 'rgba(34,211,238,0)');
+    g.fillStyle = glow; g.fillRect(0, 0, W, H);
+
+    // barre de titre
+    g.fillStyle = 'rgba(16,28,44,0.95)'; g.fillRect(0, 0, W, 44);
+    g.fillStyle = 'rgba(34,211,238,0.25)'; g.fillRect(0, 44, W, 2);
+    ['#ff5d73', '#f5c542', '#34e39a'].forEach(function (c, i) {
+      g.beginPath(); g.arc(28 + i * 26, 22, 7, 0, Math.PI * 2); g.fillStyle = c; g.fill();
+    });
+    g.font = '600 17px "JetBrains Mono", monospace';
+    g.fillStyle = '#7d93ad';
+    g.fillText('néo@musée2026 : ~/terminal-ia-3d', 110, 28);
+    g.fillStyle = '#22d3ee';
+    var modeTxt = state.mode === 'chat' ? ('MODE DISCUSSION — ' + state.botName) : 'MODE TERMINAL';
+    g.fillText(modeTxt, W - g.measureText(modeTxt).width - 18, 28);
+
+    // lignes
+    var lineH = 24, top = 66, maxLines = Math.floor((H - top - 46) / lineH);
+    var lines = state.lines.slice(-maxLines);
+    g.font = '16px "JetBrains Mono", monospace';
+    var colors = { sys: '#8fd8ff', cmd: '#ffffff', bot: '#34e39a', err: '#ff5d73', dim: '#63798f', acc: '#f5c542', txt: '#c9dcee' };
+    lines.forEach(function (ln, i) {
+      var y = top + i * lineH;
+      g.fillStyle = colors[ln.cls] || colors.txt;
+      var txt = ln.text;
+      if (ln.cls === 'cmd') {
+        var sp = txt.indexOf(' ');
+        if (sp > 0) {
+          g.fillStyle = '#22d3ee';
+          g.fillText(txt.slice(0, sp), 22, y);
+          var w = g.measureText(txt.slice(0, sp)).width;
+          g.fillStyle = '#ffffff';
+          g.fillText(txt.slice(sp), 22 + w, y);
+          return;
+        }
+      }
+      g.fillText(txt.length > 96 ? txt.slice(0, 96) : txt, 22, y);
+    });
+
+    // ligne de saisie + curseur clignotant
+    var yIn = top + lines.length * lineH + 4;
+    if (yIn < H - 26) {
+      g.font = '700 16px "JetBrains Mono", monospace';
+      g.fillStyle = '#22d3ee';
+      g.fillText(state.prompt, 22, yIn);
+      var pw = g.measureText(state.prompt + ' ').width;
+      g.font = '16px "JetBrains Mono", monospace';
+      g.fillStyle = '#ffffff';
+      g.fillText(state.input, 22 + pw, yIn);
+      if (cursorOn) {
+        var cw = g.measureText(state.input).width;
+        g.fillStyle = '#22d3ee';
+        g.fillRect(22 + pw + cw + 2, yIn - 13, 9, 17);
+      }
+    }
+
+    // scanlines CRT
+    if (state.scanlines) {
+      g.fillStyle = 'rgba(0,0,0,0.16)';
+      for (var y = 0; y < H; y += 3) g.fillRect(0, y, W, 1);
+      var vg = g.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.85);
+      vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.42)');
+      g.fillStyle = vg; g.fillRect(0, 0, W, H);
+    }
+  }
+  function setSize(w, h) {
+    if (cv.width === w && cv.height === h) return;
+    W = w; H = h; cv.width = w; cv.height = h;
+  }
+  return { canvas: cv, draw: draw, setSize: setSize };
+})();
+
+/* =====================================================================
+   SCÈNE 3D — borne futuriste, matériaux PBR, éclairage 3 points,
+   sol réfléchissant, poussière, hologramme de NÉO.
+   Chargement de Three.js via une chaîne de 3 CDN (repli automatique).
+   ===================================================================== */
+var Scene3D = (function () {
+  var renderer, scene, camera, clock;
+  var group, holo, holoRings, holoCore, dust, screenTex, screenMesh;
+  var crtLightRef = null, hddLedMat = null, retroScreenMat = null;
+  var holoBaseY = 1.62;
+  var view = { theta: 0.38, phi: 1.08, radius: 7.6 };
+  var buildKioskFn = null, buildMonitorFn = null;
+  var holoLightRef = null, coneMesh = null, emitterMesh = null;
+  var hardwareBuilt = false;
+  var modelState = 'pending'; // 'online' | 'local' | 'fallback' | 'pending'
+  var orbit = { theta: 0.45, phi: 1.12, radius: 8.2, target: null, auto: true };
+  var intro = { t: 0, active: true, from: null, to: null };
+  var pulse = 0, lookAt = null;
+  var running = false, rafId = null;
+  var disposables = [];
+
+  function brushedTexture() {
+    var c = document.createElement('canvas'); c.width = 256; c.height = 256;
+    var x = c.getContext('2d');
+    x.fillStyle = '#8a929c'; x.fillRect(0, 0, 256, 256);
+    for (var i = 0; i < 2600; i++) {
+      var y = Math.random() * 256;
+      x.strokeStyle = 'rgba(' + (Math.random() > 0.5 ? '255,255,255' : '30,34,40') + ',' + (Math.random() * 0.09) + ')';
+      x.beginPath(); x.moveTo(0, y); x.lineTo(256, y + (Math.random() - 0.5) * 2); x.stroke();
+    }
+    var t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    return t;
+  }
+  /* ----- Textures procédurales du PC rétro (plastique jauni, bois, étiquettes) ----- */
+  function canvasTex(w, h, fn, rx, ry) {
+    var c = document.createElement('canvas'); c.width = w; c.height = h;
+    fn(c.getContext('2d'), w, h);
+    var t = new THREE.CanvasTexture(c);
+    t.encoding = THREE.sRGBEncoding;
+    if (rx) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry || rx); }
+    return t;
+  }
+  function beigeMapTex() {
+    return canvasTex(512, 512, function (x, w, h) {
+      x.fillStyle = '#ddd5bf'; x.fillRect(0, 0, w, h);
+      for (var i = 0; i < 46; i++) {           // jaunissement irrégulier du plastique ABS
+        var gx = Math.random() * w, gy = Math.random() * h, r = 40 + Math.random() * 150;
+        var gr = x.createRadialGradient(gx, gy, 4, gx, gy, r);
+        gr.addColorStop(0, 'rgba(196,164,96,' + (0.04 + Math.random() * 0.08) + ')');
+        gr.addColorStop(1, 'rgba(196,164,96,0)');
+        x.fillStyle = gr; x.fillRect(gx - r, gy - r, r * 2, r * 2);
+      }
+      for (var s = 0; s < 5200; s++) {          // grain + micro-rayures
+        x.fillStyle = Math.random() > 0.5 ? 'rgba(120,100,58,0.05)' : 'rgba(255,252,240,0.05)';
+        x.fillRect(Math.random() * w, Math.random() * h, 1.6, 1.6);
+      }
+      x.strokeStyle = 'rgba(110,92,52,0.05)';
+      for (var l = 0; l < 26; l++) {
+        var ly = Math.random() * h;
+        x.beginPath(); x.moveTo(0, ly); x.lineTo(w, ly + (Math.random() - 0.5) * 8); x.stroke();
+      }
+    }, 2, 2);
+  }
+  function beigeRoughTex() {
+    return canvasTex(256, 256, function (x, w, h) {
+      x.fillStyle = '#b8b8b8'; x.fillRect(0, 0, w, h);
+      for (var i = 0; i < 3800; i++) {
+        var v = 140 + Math.floor(Math.random() * 90);
+        x.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')';
+        x.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+      }
+      x.strokeStyle = 'rgba(90,90,90,0.35)';   // traces d'usure plus lisses (brillantes)
+      for (var s2 = 0; s2 < 12; s2++) {
+        x.beginPath();
+        x.arc(Math.random() * w, Math.random() * h, 8 + Math.random() * 30, Math.random() * 3, Math.random() * 2 + 0.4);
+        x.stroke();
+      }
+    }, 2, 2);
+  }
+  function woodTex() {
+    return canvasTex(512, 512, function (x, w, h) {
+      x.fillStyle = '#71492a'; x.fillRect(0, 0, w, h);
+      for (var p = 0; p < 3; p++) {            // planches
+        var y0 = p * (h / 3);
+        var gr = x.createLinearGradient(0, y0, 0, y0 + h / 3);
+        gr.addColorStop(0, 'rgba(255,205,140,0.10)'); gr.addColorStop(0.5, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(30,16,4,0.16)');
+        x.fillStyle = gr; x.fillRect(0, y0, w, h / 3);
+        x.fillStyle = 'rgba(26,13,3,0.85)'; x.fillRect(0, y0, w, 2.5);
+        x.fillStyle = 'rgba(255,220,170,0.20)'; x.fillRect(0, y0 + 2.5, w, 1.5);
+      }
+      for (var i = 0; i < 110; i++) {          // veines du bois
+        var gy = Math.random() * h, dark = Math.random() > 0.35;
+        x.strokeStyle = dark ? 'rgba(43,23,7,' + (0.10 + Math.random() * 0.18) + ')' : 'rgba(219,168,102,' + (0.06 + Math.random() * 0.10) + ')';
+        x.lineWidth = 0.8 + Math.random() * 1.6;
+        x.beginPath(); x.moveTo(-10, gy);
+        x.bezierCurveTo(w * 0.3, gy + (Math.random() - 0.5) * 9, w * 0.7, gy + (Math.random() - 0.5) * 9, w + 10, gy + (Math.random() - 0.5) * 5);
+        x.stroke();
+      }
+      for (var n = 0; n < 5; n++) {            // nœuds
+        var nx = Math.random() * w, ny = Math.random() * h;
+        x.strokeStyle = 'rgba(40,20,5,0.4)';
+        for (var r2 = 3; r2 < 13; r2 += 3) { x.beginPath(); x.ellipse(nx, ny, r2 * 1.5, r2, 0.3, 0, Math.PI * 2); x.stroke(); }
+      }
+    }, 2, 1);
+  }
+  function labelTex(lines, bg, fg, border) {
+    return canvasTex(256, 128, function (x, w, h) {
+      x.fillStyle = bg; x.fillRect(0, 0, w, h);
+      if (border) { x.strokeStyle = border; x.lineWidth = 6; x.strokeRect(4, 4, w - 8, h - 8); }
+      x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle';
+      var fs = lines.length > 1 ? 34 : 40;
+      x.font = '700 ' + fs + 'px Arial, sans-serif';
+      lines.forEach(function (ln, i) {
+        x.fillText(ln, w / 2, h / 2 + (i - (lines.length - 1) / 2) * (fs + 8));
+      });
+    });
+  }
+  function grilleTex() {
+    return canvasTex(128, 128, function (x, w, h) {
+      x.fillStyle = '#d9d1bc'; x.fillRect(0, 0, w, h);
+      x.fillStyle = '#2c2820';
+      for (var gy = 8; gy < h; gy += 13) for (var gx = 8; gx < w; gx += 13) {
+        x.beginPath(); x.arc(gx, gy, 3.1, 0, Math.PI * 2); x.fill();
+      }
+    });
+  }
+  function padTex() {
+    return canvasTex(256, 320, function (x, w, h) {
+      x.fillStyle = '#1d2f52'; x.fillRect(0, 0, w, h);
+      x.strokeStyle = '#d8b13c'; x.lineWidth = 5; x.strokeRect(10, 10, w - 20, h - 20);
+      x.fillStyle = '#d8b13c'; x.textAlign = 'center';
+      x.font = '700 44px Arial, sans-serif'; x.fillText('MUSÉE', w / 2, h / 2 - 16);
+      x.font = '700 58px Arial, sans-serif'; x.fillText('2026', w / 2, h / 2 + 44);
+      x.font = '400 17px Arial, sans-serif'; x.fillStyle = '#9db8dd';
+      x.fillText('2046 — ce que nous avons survécu', w / 2, h - 42);
+    });
+  }
+  function paperTex() {
+    return canvasTex(256, 340, function (x, w, h) {
+      x.fillStyle = '#ece8dc'; x.fillRect(0, 0, w, h);
+      x.fillStyle = '#3a3f46'; x.font = '700 19px Arial, sans-serif';
+      x.fillText('Notes — visite du musée', 18, 34);
+      x.strokeStyle = 'rgba(70,80,95,0.55)'; x.lineWidth = 1.6;
+      for (var i = 0; i < 9; i++) {
+        var y = 66 + i * 29;
+        x.beginPath(); x.moveTo(18, y); x.lineTo(18 + 120 + Math.random() * 105, y); x.stroke();
+      }
+      x.strokeStyle = 'rgba(200,60,50,0.7)';
+      x.beginPath(); x.moveTo(14, 52); x.lineTo(w - 14, 52); x.stroke();
+    });
+  }
+  function stickyTex() {
+    return canvasTex(128, 128, function (x, w, h) {
+      x.fillStyle = '#f7e26b'; x.fillRect(0, 0, w, h);
+      var gr = x.createLinearGradient(0, 0, 0, h);
+      gr.addColorStop(0, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(160,120,20,0.18)');
+      x.fillStyle = gr; x.fillRect(0, 0, w, h);
+      x.fillStyle = '#33302a'; x.font = '700 25px Arial, sans-serif'; x.textAlign = 'center';
+      x.fillText('NÉO !', w / 2, 46);
+      x.strokeStyle = 'rgba(51,48,42,0.75)'; x.lineWidth = 2.4;
+      [72, 92].forEach(function (y) { x.beginPath(); x.moveTo(20, y); x.lineTo(w - 24, y); x.stroke(); });
+    });
+  }
+  function floppyLabelTex() {
+    return canvasTex(128, 96, function (x, w, h) {
+      x.fillStyle = '#e9e4d4'; x.fillRect(0, 0, w, h);
+      x.fillStyle = '#c33'; x.fillRect(0, 0, w, 20);
+      x.fillStyle = '#fff'; x.font = '700 13px Arial, sans-serif'; x.textAlign = 'center';
+      x.fillText('HD 1.44 Mo', w / 2, 15);
+      x.strokeStyle = 'rgba(60,60,60,0.6)';
+      [42, 60, 78].forEach(function (y) { x.beginPath(); x.moveTo(12, y); x.lineTo(w - 12, y); x.stroke(); });
+    });
+  }
+
+  function envTexture() {
+    // cube d'environnement procédural : donne des reflets PBR crédibles
+    var faces = [];
+    for (var f = 0; f < 6; f++) {
+      var c = document.createElement('canvas'); c.width = 128; c.height = 128;
+      var x = c.getContext('2d');
+      var gr = x.createLinearGradient(0, 0, 0, 128);
+      if (f === 2) { gr.addColorStop(0, '#cfe8ff'); gr.addColorStop(1, '#5f7ea6'); }
+      else if (f === 3) { gr.addColorStop(0, '#0a0d12'); gr.addColorStop(1, '#05070a'); }
+      else { gr.addColorStop(0, '#2a3648'); gr.addColorStop(0.5, '#10161f'); gr.addColorStop(1, '#04060a'); }
+      x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
+      x.fillStyle = 'rgba(160,220,255,0.85)';
+      x.fillRect(14 + (f * 17) % 60, 18, 34, 7);
+      x.fillStyle = 'rgba(34,211,238,0.5)';
+      x.fillRect(70, 60 + (f * 11) % 30, 44, 4);
+      faces.push(c);
+    }
+    var tex = new THREE.CubeTexture(faces);
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  function build(THREE_) {
+    var stage = document.getElementById('stage');
+    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(stage.clientWidth, stage.clientHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    stage.appendChild(renderer.domElement);
+
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x070503);
+    scene.fog = new THREE.FogExp2(0x070503, 0.026);
+    var env = envTexture();
+    scene.environment = env;
+
+    camera = new THREE.PerspectiveCamera(42, stage.clientWidth / stage.clientHeight, 0.1, 120);
+    orbit.target = new THREE.Vector3(0, 1.32, 0);
+    intro.from = new THREE.Vector3(-7.5, 4.6, 11.5);
+    intro.to = new THREE.Vector3(
+      orbit.target.x + orbit.radius * Math.sin(orbit.phi) * Math.sin(orbit.theta),
+      orbit.target.y + orbit.radius * Math.cos(orbit.phi),
+      orbit.target.z + orbit.radius * Math.sin(orbit.phi) * Math.cos(orbit.theta));
+    camera.position.copy(intro.from);
+    camera.lookAt(orbit.target);
+
+    /* ----- Éclairage : clé chaude (lampe de bureau), remplissage froid, rim cyan ----- */
+    var key = new THREE.DirectionalLight(0xffd9a6, 1.2);
+    key.position.set(-5, 8, 4.5);
+    key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048);
+    key.shadow.camera.left = -8; key.shadow.camera.right = 8;
+    key.shadow.camera.top = 9; key.shadow.camera.bottom = -5;
+    key.shadow.bias = -0.0004; key.shadow.radius = 4;
+    scene.add(key);
+    var fill = new THREE.DirectionalLight(0x5d7ea6, 0.32); fill.position.set(6, 3, 3); scene.add(fill);
+    var rim = new THREE.DirectionalLight(0x2f8aa8, 0.75); rim.position.set(1.5, 5.5, -7); scene.add(rim);
+    scene.add(new THREE.AmbientLight(0x3a2d1e, 0.85));
+    // halo chaud de la lampe de bureau (la lampe elle-même est construite avec le bureau)
+    var lampGlow = new THREE.PointLight(0xffbe78, 1.15, 9, 1.6); lampGlow.position.set(-2.35, 2.75, -0.55); scene.add(lampGlow);
+    // lueur du tube cathodique qui se répand sur le bureau (scintille doucement dans animate())
+    var crtLight = new THREE.PointLight(0x8fe8c8, 0.8, 6.5, 1.4); crtLight.position.set(0, 1.78, 1.45); scene.add(crtLight);
+    crtLightRef = crtLight;
+    var holoLight = new THREE.PointLight(0x38e1ff, 1.0, 5); holoLight.position.set(2.55, 1.7, 0.6); scene.add(holoLight);
+    holoLightRef = holoLight;
+
+    /* ----- Matériaux PBR ----- */
+    var brushed = brushedTexture();
+    var metal = new THREE.MeshStandardMaterial({ map: brushed, color: 0xb9c1cb, metalness: 0.92, roughness: 0.38, envMap: env, envMapIntensity: 0.9 });
+    var darkMetal = new THREE.MeshStandardMaterial({ map: brushed, color: 0x39424e, metalness: 0.9, roughness: 0.46, envMap: env, envMapIntensity: 0.7 });
+    var blackGlass = new THREE.MeshPhysicalMaterial({ color: 0x0a0e14, metalness: 0.1, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.12, envMap: env, envMapIntensity: 1.4 });
+    var glowCyan = new THREE.MeshStandardMaterial({ color: 0x06222b, emissive: 0x22d3ee, emissiveIntensity: 2.4, roughness: 0.4 });
+    var glowAmber = new THREE.MeshStandardMaterial({ color: 0x2b1e06, emissive: 0xf5c542, emissiveIntensity: 1.6, roughness: 0.4 });
+    var rubber = new THREE.MeshStandardMaterial({ color: 0x11151b, metalness: 0.2, roughness: 0.85 });
+
+    group = new THREE.Group();
+    scene.add(group);
+
+    function box(w, h, d, mat, x, y, z, rx, ry) {
+      var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      m.position.set(x, y, z);
+      if (rx) m.rotation.x = rx;
+      if (ry) m.rotation.y = ry;
+      m.castShadow = true; m.receiveShadow = true;
+      group.add(m);
+      return m;
+    }
+
+    /* ----- Bureau en bois + lampe (décor permanent, quelle que soit la « peau » du PC) ----- */
+    var woodMat = new THREE.MeshStandardMaterial({ map: woodTex(), roughness: 0.62, metalness: 0.02, envMap: env, envMapIntensity: 0.35 });
+    var deskEdgeMat = new THREE.MeshStandardMaterial({ color: 0x4a2e16, roughness: 0.7, envMap: env, envMapIntensity: 0.25 });
+    var desk = new THREE.Mesh(new THREE.BoxGeometry(11.5, 0.22, 6.8), woodMat);
+    desk.position.set(0, -0.11, 0.35); desk.receiveShadow = true; desk.castShadow = true; group.add(desk);
+    var deskFront = new THREE.Mesh(new THREE.BoxGeometry(11.5, 0.1, 0.06), deskEdgeMat);
+    deskFront.position.set(0, -0.2, 3.72); group.add(deskFront);
+    [[-5.2, 3.1], [5.2, 3.1], [-5.2, -2.4], [5.2, -2.4]].forEach(function (p) {
+      var leg = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.5, 0.22), deskEdgeMat);
+      leg.position.set(p[0], -0.97, p[1]); leg.castShadow = true; group.add(leg);
+    });
+    // lampe de bureau articulée, abat-jour vert façon banquier, ampoule chaude visible
+    var lampMetal = new THREE.MeshStandardMaterial({ color: 0x1e3329, metalness: 0.65, roughness: 0.35, envMap: env, envMapIntensity: 0.8 });
+    var brassMat = new THREE.MeshStandardMaterial({ color: 0x9a7b3f, metalness: 0.9, roughness: 0.3, envMap: env, envMapIntensity: 1 });
+    function tubeBetween(p1, p2, r, mat) {
+      var dir = new THREE.Vector3().subVectors(p2, p1);
+      var len = dir.length();
+      var m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 12), mat);
+      m.position.copy(p1).addScaledVector(dir, 0.5);
+      m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+      m.castShadow = true; group.add(m); return m;
+    }
+    var lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.38, 0.07, 28), lampMetal);
+    lampBase.position.set(-3.55, 0.035, -1.25); lampBase.castShadow = true; lampBase.receiveShadow = true; group.add(lampBase);
+    tubeBetween(new THREE.Vector3(-3.55, 0.07, -1.25), new THREE.Vector3(-3.25, 1.55, -1.1), 0.045, lampMetal);
+    tubeBetween(new THREE.Vector3(-3.25, 1.55, -1.1), new THREE.Vector3(-2.4, 2.62, -0.6), 0.045, lampMetal);
+    var joint1 = new THREE.Mesh(new THREE.SphereGeometry(0.085, 16, 12), brassMat);
+    joint1.position.set(-3.25, 1.55, -1.1); group.add(joint1);
+    var shade = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.42, 0.5, 28, 1, true),
+      new THREE.MeshStandardMaterial({ color: 0x1e4d38, metalness: 0.55, roughness: 0.3, envMap: env, envMapIntensity: 0.9, side: THREE.DoubleSide }));
+    shade.position.set(-2.32, 2.78, -0.52);
+    shade.rotation.z = 0.65; shade.rotation.x = 0.25; shade.castShadow = true; group.add(shade);
+    var bulb = new THREE.Mesh(new THREE.SphereGeometry(0.085, 16, 12),
+      new THREE.MeshStandardMaterial({ color: 0xffe2b0, emissive: 0xffc37a, emissiveIntensity: 3.2, roughness: 0.4 }));
+    bulb.position.set(-2.3, 2.66, -0.5); group.add(bulb);
+
+    /* ----- Texture live du terminal (partagée : dalle du moniteur GLB ou écran de la borne de repli) ----- */
+    screenTex = new THREE.CanvasTexture(ScreenCanvas.canvas);
+    screenTex.encoding = THREE.sRGBEncoding;
+    screenTex.wrapS = THREE.RepeatWrapping;   // l'UV U de la dalle du moniteur couvre [1..2] : répétition indispensable
+    screenTex.wrapT = THREE.RepeatWrapping;
+
+    /* ----- PC RÉTRO ANNÉES 90 (peau par défaut) -----
+       Boîtier desktop beige sous un moniteur CRT beige, clavier AZERTY,
+       souris à boule, disquettes, mug — le tout posé sur le bureau en bois.
+       L'écran bombé affiche le terminal en direct (CanvasTexture partagée). */
+    function buildKiosk() {
+      var bMap = beigeMapTex(), bRough = beigeRoughTex();
+      var beige = new THREE.MeshStandardMaterial({ map: bMap, roughnessMap: bRough, roughness: 1, metalness: 0.02, envMap: env, envMapIntensity: 0.35 });
+      var beigeDark = new THREE.MeshStandardMaterial({ map: bMap, roughnessMap: bRough, color: 0xbfb294, roughness: 1, metalness: 0.02, envMap: env, envMapIntensity: 0.3 });
+      var beigeLight = new THREE.MeshStandardMaterial({ map: bMap, roughnessMap: bRough, color: 0xf2ecd9, roughness: 1, metalness: 0.02, envMap: env, envMapIntensity: 0.35 });
+      var darkSlot = new THREE.MeshStandardMaterial({ color: 0x241f16, roughness: 0.85, metalness: 0.05 });
+      var ledGreenMat = new THREE.MeshStandardMaterial({ color: 0x0d2b16, emissive: 0x2eff7a, emissiveIntensity: 2.4, roughness: 0.4 });
+      hddLedMat = new THREE.MeshStandardMaterial({ color: 0x2b1a05, emissive: 0xffa726, emissiveIntensity: 0.3, roughness: 0.4 });
+      function lbox(parent, w, h, d, mat, x, y, z, rx, ry, rz) {
+        var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        m.position.set(x, y, z);
+        if (rx) m.rotation.x = rx; if (ry) m.rotation.y = ry; if (rz) m.rotation.z = rz;
+        m.castShadow = true; m.receiveShadow = true;
+        parent.add(m); return m;
+      }
+      function frontLabel(tex, w, h, x, y, z) {
+        var p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55, metalness: 0 }));
+        p.position.set(x, y, z); p.receiveShadow = true; group.add(p); return p;
+      }
+      function tube(p1, p2, r, mat, parent) {
+        var dir = new THREE.Vector3().subVectors(p2, p1), len = dir.length();
+        var m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 10), mat);
+        m.position.copy(p1).addScaledVector(dir, 0.5);
+        m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+        m.castShadow = true; (parent || group).add(m); return m;
+      }
+
+      /* ===== Boîtier desktop horizontal (sous le moniteur) ===== */
+      lbox(group, 3.0, 0.55, 2.3, beige, 0, 0.275, -0.85);
+      lbox(group, 3.04, 0.5, 0.05, beigeDark, 0, 0.275, 0.315);                    // façade avant
+      lbox(group, 3.02, 0.035, 2.32, beigeDark, 0, 0.565, -0.85);                  // liseré supérieur
+      // lecteur de disquette 3,5" : fente + bouton d'éjection
+      lbox(group, 0.74, 0.05, 0.025, darkSlot, -0.72, 0.375, 0.345);
+      lbox(group, 0.18, 0.055, 0.03, beigeLight, -0.72, 0.265, 0.345);
+      lbox(group, 0.5, 0.1, 0.012, beigeLight, -0.72, 0.47, 0.342);
+      // tiroir CD-ROM : plaque + ligne du tiroir + bouton
+      lbox(group, 1.06, 0.19, 0.025, beigeLight, 0.52, 0.375, 0.345);
+      lbox(group, 0.96, 0.016, 0.028, darkSlot, 0.52, 0.375, 0.346);
+      lbox(group, 0.14, 0.045, 0.03, beigeDark, 0.9, 0.245, 0.345);
+      // boutons power / reset (cylindres) + LED power verte / LED disque ambre (clignote dans animate())
+      function frontButton(x, y, r, mat) {
+        var b = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.035, 20), mat);
+        b.rotation.x = Math.PI / 2; b.position.set(x, y, 0.345); b.castShadow = true; group.add(b); return b;
+      }
+      frontButton(1.22, 0.31, 0.058, beigeDark);
+      frontButton(1.22, 0.165, 0.032, beigeDark);
+      lbox(group, 0.055, 0.022, 0.02, ledGreenMat, 1.0, 0.31, 0.345);
+      lbox(group, 0.055, 0.022, 0.02, hddLedMat, 1.0, 0.165, 0.345);
+      // grille de haut-parleur (façade gauche)
+      var grille = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.4),
+        new THREE.MeshStandardMaterial({ map: grilleTex(), roughness: 0.9 }));
+      grille.position.set(-1.24, 0.28, 0.343); group.add(grille);
+      // stickers d'époque : « NÉO dedans » sur la façade, étiquette système sur le dessus
+      frontLabel(labelTex(['NÉO', 'dedans'], '#20408c', '#ffffff', '#d8b13c'), 0.3, 0.15, 0.02, 0.13, 0.343);
+      var topSticker = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.26),
+        new THREE.MeshStandardMaterial({ map: labelTex(['MUSÉE OS 95', '32 Mo • 486 DX4'], '#e8e2cf', '#26324a', '#26324a'), roughness: 0.6 }));
+      topSticker.rotation.x = -Math.PI / 2; topSticker.rotation.z = 0.06;
+      topSticker.position.set(-1.05, 0.586, -0.15); group.add(topSticker);
+      // fentes d'aération latérales du boîtier
+      for (var sv = 0; sv < 6; sv++) lbox(group, 0.02, 0.028, 0.55, darkSlot, 1.51, 0.32, -1.55 + sv * 0.14);
+      for (var sv2 = 0; sv2 < 6; sv2++) lbox(group, 0.02, 0.028, 0.55, darkSlot, -1.51, 0.32, -1.55 + sv2 * 0.14);
+
+      /* ===== Moniteur CRT beige ===== */
+      var monZ = -0.85, monCY = 1.6;                       // centre du moniteur, posé sur le boîtier (dessus à y=0,55)
+      lbox(group, 2.7, 2.1, 2.05, beige, 0, monCY, monZ);
+      lbox(group, 2.74, 0.1, 2.09, beigeDark, 0, 0.6, monZ);                       // plinthe basse
+      lbox(group, 2.5, 0.07, 1.7, beigeDark, 0, 2.68, monZ);                       // capot supérieur
+      // renfoncement sombre autour du tube
+      lbox(group, 2.24, 1.7, 0.07, new THREE.MeshStandardMaterial({ color: 0x2b2519, roughness: 0.9 }), 0, 1.74, 0.185);
+      // tube cathodique bombé : géométrie plane subdivisée, centre poussé vers le spectateur
+      ScreenCanvas.setSize(1024, 760);                     // format 4:3 du tube
+      var scrGeo = new THREE.PlaneGeometry(2.06, 1.53, 28, 20);
+      var pos = scrGeo.attributes.position;
+      for (var vi = 0; vi < pos.count; vi++) {
+        var vx = pos.getX(vi) / 1.03, vy = pos.getY(vi) / 0.765;
+        pos.setZ(vi, 0.085 * Math.max(0, 1 - vx * vx) * Math.max(0, 1 - vy * vy));
+      }
+      scrGeo.computeVertexNormals();
+      retroScreenMat = new THREE.MeshBasicMaterial({ map: screenTex });
+      screenMesh = new THREE.Mesh(scrGeo, retroScreenMat);
+      screenMesh.position.set(0, 1.74, 0.21); group.add(screenMesh);
+      var glassRetro = new THREE.Mesh(scrGeo.clone(),
+        new THREE.MeshPhysicalMaterial({ color: 0xcfe4d8, transparent: true, opacity: 0.07, roughness: 0.06, metalness: 0, envMap: env, envMapIntensity: 2.0 }));
+      glassRetro.position.set(0, 1.74, 0.222); group.add(glassRetro);
+      // fentes d'aération : dessus + flanc droit du moniteur
+      for (var tv = 0; tv < 9; tv++) lbox(group, 0.15, 0.025, 1.15, darkSlot, -1.0 + tv * 0.25, 2.735, monZ);
+      for (var tv2 = 0; tv2 < 6; tv2++) lbox(group, 0.025, 0.55, 0.05, darkSlot, 1.36, 1.95, -1.5 + tv2 * 0.16);
+      // badge constructeur + étiquette modèle sous l'écran (face avant du boîtier : z = 0,175)
+      frontLabel(labelTex(['NÉO-PC 2046'], '#26324a', '#f2e7c8', '#c8a84b'), 0.66, 0.17, -0.88, 0.78, 0.178);
+      frontLabel(labelTex(['CRT 17" • 0,28 mm'], '#ddd5bf', '#4a4232'), 0.52, 0.08, 0.05, 0.78, 0.178);
+      // LED power du moniteur, bouton power, molettes luminosité / contraste
+      lbox(group, 0.05, 0.02, 0.02, ledGreenMat, 0.62, 0.78, 0.182);
+      frontButton(0.82, 0.78, 0.05, beigeDark).position.z = 0.19;
+      [1.08, 1.27].forEach(function (kx) {
+        var knob = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.05, 22), beigeDark);
+        knob.rotation.x = Math.PI / 2; knob.position.set(kx, 0.78, 0.195); knob.castShadow = true; group.add(knob);
+        lbox(group, 0.012, 0.045, 0.012, darkSlot, kx, 0.815, 0.222);
+      });
+      // post-it jaune collé sur le coin du moniteur
+      var sticky = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.3),
+        new THREE.MeshStandardMaterial({ map: stickyTex(), roughness: 0.85 }));
+      sticky.position.set(-1.16, 1.06, 0.18); sticky.rotation.z = -0.13; group.add(sticky);
+
+      /* ===== Clavier beige AZERTY ===== */
+      var kb = new THREE.Group(); kb.position.set(-0.25, 0, 1.62); kb.rotation.x = 0.055; group.add(kb);
+      lbox(kb, 2.95, 0.1, 1.02, beige, 0, 0.05, 0);
+      lbox(kb, 2.99, 0.03, 1.06, beigeDark, 0, 0.015, 0);
+      var keyGeoB = new THREE.BoxGeometry(0.15, 0.05, 0.15);
+      var keyPositions = [], grayPositions = [];
+      var rowCounts = [15, 15, 14, 13], rowStagger = [0, 0.09, 0.19, 0.3];
+      for (var fr = 0; fr < 13; fr++) grayPositions.push([-1.26 + fr * 0.185, 0.125, -0.385]);   // rangée de fonctions F1–F12
+      rowCounts.forEach(function (count, r) {
+        for (var c = 0; c < count; c++) {
+          var kx2 = -1.3 + rowStagger[r] + c * 0.185;
+          if (c === 0 || c === count - 1) grayPositions.push([kx2, 0.125, -0.19 + r * 0.185]);
+          else keyPositions.push([kx2, 0.125, -0.19 + r * 0.185]);
+        }
+      });
+      function instancedKeys(list, mat) {
+        var im = new THREE.InstancedMesh(keyGeoB, mat, list.length);
+        var d = new THREE.Object3D();
+        list.forEach(function (p, i) { d.position.set(p[0], p[1], p[2]); d.updateMatrix(); im.setMatrixAt(i, d.matrix); });
+        im.castShadow = true; im.receiveShadow = true; kb.add(im); return im;
+      }
+      instancedKeys(keyPositions, beigeLight);
+      instancedKeys(grayPositions, beigeDark);
+      lbox(kb, 1.05, 0.05, 0.15, beigeLight, -0.1, 0.125, 0.375);                 // barre espace
+      [-1.15, -0.95, 0.85, 1.05].forEach(function (sx) { lbox(kb, 0.15, 0.05, 0.15, beigeDark, sx, 0.125, 0.375); });
+      [0.95, 1.13, 1.31].forEach(function (lx, li) {                                // LED Verr. num / Maj / Arrêt défil.
+        var lm = li === 0 ? ledGreenMat : new THREE.MeshStandardMaterial({ color: 0x22201a, roughness: 0.5 });
+        lbox(kb, 0.045, 0.012, 0.045, lm, lx, 0.105, -0.385);
+      });
+      // câble spiralé clavier → boîtier (tube le long d'une hélice)
+      var coilPts = [];
+      var cStart = new THREE.Vector3(0.85, 0.09, 1.18), cEnd = new THREE.Vector3(1.62, 0.3, -0.25);
+      var cDir = new THREE.Vector3().subVectors(cEnd, cStart);
+      var cU = new THREE.Vector3(0, 1, 0), cV = new THREE.Vector3().crossVectors(cDir.clone().normalize(), cU).normalize();
+      var cU2 = new THREE.Vector3().crossVectors(cV, cDir.clone().normalize()).normalize();
+      for (var ci = 0; ci <= 150; ci++) {
+        var ct = ci / 150, ang = ct * Math.PI * 2 * 13;
+        var p = cStart.clone().addScaledVector(cDir, ct);
+        p.y -= Math.sin(ct * Math.PI) * 0.04;
+        p.addScaledVector(cU2, Math.cos(ang) * 0.045).addScaledVector(cV, Math.sin(ang) * 0.045);
+        coilPts.push(p);
+      }
+      var coil = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(coilPts), 260, 0.017, 6),
+        new THREE.MeshStandardMaterial({ color: 0x8f8672, roughness: 0.8 }));
+      coil.castShadow = true; group.add(coil);
+
+      /* ===== Souris à boule + tapis ===== */
+      var pad = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.025, 1.18), new THREE.MeshStandardMaterial({ color: 0x16263f, roughness: 0.95 }));
+      pad.position.set(2.2, 0.013, 1.55); pad.receiveShadow = true; group.add(pad);
+      var padTop = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 1.12),
+        new THREE.MeshStandardMaterial({ map: padTex(), roughness: 0.95 }));
+      padTop.rotation.x = -Math.PI / 2; padTop.position.set(2.2, 0.027, 1.55); group.add(padTop);
+      var mouseG = new THREE.Group(); mouseG.position.set(2.2, 0.03, 1.5); mouseG.rotation.y = -0.15; group.add(mouseG);
+      var mouseBody = new THREE.Mesh(new THREE.SphereGeometry(0.21, 26, 18), beige);
+      mouseBody.scale.set(1, 0.52, 1.4); mouseBody.position.y = 0.075;
+      mouseBody.castShadow = true; mouseBody.receiveShadow = true; mouseG.add(mouseBody);
+      lbox(mouseG, 0.014, 0.012, 0.24, darkSlot, 0, 0.165, -0.13);
+      lbox(mouseG, 0.2, 0.012, 0.014, darkSlot, 0, 0.15, -0.02);
+      var mouseCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(2.2, 0.07, 1.18), new THREE.Vector3(2.45, 0.03, 0.75),
+        new THREE.Vector3(2.1, 0.03, 0.25), new THREE.Vector3(1.62, 0.22, -0.35)
+      ]);
+      var mouseCable = new THREE.Mesh(new THREE.TubeGeometry(mouseCurve, 60, 0.014, 6),
+        new THREE.MeshStandardMaterial({ color: 0x8f8672, roughness: 0.8 }));
+      mouseCable.castShadow = true; group.add(mouseCable);
+
+      /* ===== Accessoires de bureau ===== */
+      // pile de disquettes 3,5"
+      var floppyCols = [0x23272e, 0x31456e, 0x6e3131, 0x2e4a34];
+      floppyCols.forEach(function (col, i) {
+        var fl = lbox(group, 0.66, 0.035, 0.66, new THREE.MeshStandardMaterial({ color: col, roughness: 0.55 }), -2.5 + i * 0.012, 0.02 + i * 0.037, 1.05, 0, (i - 1.5) * 0.09);
+        lbox(fl, 0.3, 0.012, 0.2, darkSlot, 0, 0.02, -0.14);
+        if (i === floppyCols.length - 1) {
+          var flab = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.3),
+            new THREE.MeshStandardMaterial({ map: floppyLabelTex(), roughness: 0.7 }));
+          flab.rotation.x = -Math.PI / 2; flab.position.set(0, 0.021, 0.1); fl.add(flab);
+        }
+      });
+      var lean = lbox(group, 0.66, 0.035, 0.66, new THREE.MeshStandardMaterial({ color: 0x31456e, roughness: 0.55 }), -1.78, 0.31, -0.15, -0.5, 0.25);
+      lbox(lean, 0.3, 0.012, 0.2, darkSlot, 0, 0.02, -0.14);
+      // mug de café
+      var mug = new THREE.Group(); mug.position.set(2.95, 0, 0.3); group.add(mug);
+      var cup = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.13, 0.34, 26), new THREE.MeshStandardMaterial({ color: 0xb3392f, roughness: 0.32, envMap: env, envMapIntensity: 0.6 }));
+      cup.position.y = 0.17; cup.castShadow = true; cup.receiveShadow = true; mug.add(cup);
+      var coffee = new THREE.Mesh(new THREE.CircleGeometry(0.135, 26), new THREE.MeshStandardMaterial({ color: 0x2a1608, roughness: 0.25 }));
+      coffee.rotation.x = -Math.PI / 2; coffee.position.y = 0.325; mug.add(coffee);
+      var handle = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.024, 10, 22), cup.material);
+      handle.position.set(0.17, 0.18, 0); handle.castShadow = true; mug.add(handle);
+      // feuilles de notes + stylo
+      var paper1 = new THREE.Mesh(new THREE.PlaneGeometry(0.88, 1.18), new THREE.MeshStandardMaterial({ map: paperTex(), roughness: 0.95 }));
+      paper1.rotation.x = -Math.PI / 2; paper1.rotation.z = 0.28; paper1.position.set(-2.6, 0.006, -0.55); paper1.receiveShadow = true; group.add(paper1);
+      var paper2 = paper1.clone(); paper2.rotation.z = -0.12; paper2.position.set(-2.45, 0.012, -0.42); group.add(paper2);
+      var pen = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.5, 10), new THREE.MeshStandardMaterial({ color: 0x20408c, roughness: 0.4 }));
+      pen.rotation.z = Math.PI / 2; pen.rotation.y = 0.5; pen.position.set(-2.5, 0.03, -0.3); group.add(pen);
+
+      /* ===== Émetteur holographique de NÉO, posé sur le bureau ===== */
+      var puck = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.2, 0.07, 26), darkMetal);
+      puck.position.set(2.55, 0.035, 0.35); puck.castShadow = true; puck.receiveShadow = true; group.add(puck);
+      if (emitterMesh) emitterMesh.position.set(2.55, 0.1, 0.35);
+      if (coneMesh) { coneMesh.position.set(2.55, 0.85, 0.35); coneMesh.scale.set(1, 1.4, 1); }
+      if (holo) holo.position.set(2.55, holoBaseY, 0.35);
+      if (holoLightRef) holoLightRef.position.set(2.55, 1.7, 0.6);
+
+      // cadrage caméra sur l'ensemble du bureau
+      orbit.target.set(0, 1.32, 0);
+      view.theta = 0.38; view.phi = 1.08; view.radius = 7.6;
+      orbit.theta = view.theta; orbit.phi = view.phi; orbit.radius = view.radius;
+      intro.active = true; intro.t = 0;
+      intro.from = camera.position.clone();
+      intro.to = new THREE.Vector3(
+        orbit.target.x + orbit.radius * Math.sin(orbit.phi) * Math.sin(orbit.theta),
+        orbit.target.y + orbit.radius * Math.cos(orbit.phi),
+        orbit.target.z + orbit.radius * Math.sin(orbit.phi) * Math.cos(orbit.theta));
+    }
+    buildKioskFn = buildKiosk;
+
+    /* ----- Moniteur TV CCTV (modèle GLB fourni par l'utilisateur) -----
+       Le terminal est affiché EN DIRECT sur la dalle d'origine du modèle :
+       le GLB contient un maillage écran dédié (matériau « MI_TV_CTTV_Screen »,
+       121 sommets, surface CRT bombée). Vérifié dans le fichier GLB :
+       U ∈ [1..2] d'un bord à l'autre de la dalle, V = 0 en bas → 1 en haut,
+       normales face avant. Avec le RepeatWrapping (posé sur screenTex) et le
+       flipY par défaut des CanvasTexture, le texte s'affiche à l'endroit,
+       non inversé, pleine dalle. */
+    function buildMonitor(gltf) {
+      var model = gltf.scene;
+      // Le modèle Sketchfab présente sa face avant vers +X : rotation pour l'amener vers +Z (caméra).
+      model.rotation.y = -Math.PI / 2;
+      var mg = new THREE.Group();
+      mg.add(model);
+      group.add(mg);
+      // Normalisation d'échelle + centrage depuis la boîte englobante réelle
+      model.updateMatrixWorld(true);
+      var box0 = new THREE.Box3().setFromObject(model);
+      var size0 = box0.getSize(new THREE.Vector3());
+      var s = size0.y > 0 ? (TERMINAL_IA3D_CONFIG.monitorHeight / size0.y) : 1;
+      mg.scale.setScalar(s);
+      mg.updateMatrixWorld(true);
+      var box1 = new THREE.Box3().setFromObject(mg);
+      var center1 = box1.getCenter(new THREE.Vector3());
+      mg.position.x -= center1.x;
+      mg.position.z -= center1.z;
+      mg.position.y -= box1.min.y;   // base posée sur le sol
+      mg.updateMatrixWorld(true);
+      var topY = box1.max.y - box1.min.y;
+
+      model.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+
+      // Trouver la dalle : matériau ou nom de maillage contenant « screen »
+      var screen = null;
+      model.traverse(function (o) {
+        if (!o.isMesh || screen) return;
+        var matName = (o.material && o.material.name) || '';
+        if (/screen/i.test(matName) || /screen/i.test(o.name || '')) screen = o;
+      });
+
+      var screenCenterY = topY * 0.58;
+      if (screen) {
+        // La dalle d'origine reçoit la texture du terminal, en émissif (lisible quelle que soit la lumière)
+        screen.material = new THREE.MeshStandardMaterial({
+          color: 0x000000, roughness: 0.32, metalness: 0.0,
+          emissive: 0xffffff, emissiveMap: screenTex, emissiveIntensity: 1.15,
+          map: screenTex
+        });
+        screenMesh = screen;
+        var sb = new THREE.Box3().setFromObject(screen);
+        var ss = sb.getSize(new THREE.Vector3());
+        var sc = sb.getCenter(new THREE.Vector3());
+        screenCenterY = sc.y;
+        // Adapter le canvas au format réel de la dalle (33,4 × 28,4 dans le GLB ≈ 1,18)
+        // pour que le texte ne soit ni étiré ni écrasé.
+        var aspect = ss.y > 0 ? ss.x / ss.y : 1.176;
+        ScreenCanvas.setSize(1024, Math.max(560, Math.min(1024, Math.round(1024 / aspect))));
+      } else {
+        // Assurance : aucune dalle identifiable → plaque émissive ajustée devant la face avant
+        var fb = new THREE.Box3().setFromObject(mg);
+        var fs = fb.getSize(new THREE.Vector3());
+        var fc = fb.getCenter(new THREE.Vector3());
+        var plane = new THREE.Mesh(new THREE.PlaneGeometry(fs.x * 0.8, fs.y * 0.62),
+          new THREE.MeshBasicMaterial({ map: screenTex }));
+        plane.position.set(fc.x, fc.y + fs.y * 0.04, fb.max.z + 0.012);
+        group.add(plane);
+        screenMesh = plane;
+        screenCenterY = plane.position.y;
+      }
+
+      // Hologramme de NÉO au-dessus du moniteur, cône de projection posé sur le dessus du boîtier
+      holoBaseY = topY + 0.62;
+      if (holo) holo.position.set(0, holoBaseY, -0.1);
+      if (coneMesh) coneMesh.position.set(0, topY + 0.5, -0.1);
+      if (emitterMesh) emitterMesh.position.set(0, topY + 0.04, -0.1);
+      if (holoLightRef) holoLightRef.position.set(0, holoBaseY - 0.1, 0.5);
+
+      // Cadrage caméra automatique sur le moniteur (boîte englobante)
+      orbit.target.set(0, screenCenterY, 0);
+      view.theta = 0.42; view.phi = 1.1; view.radius = 6.4;
+      orbit.theta = view.theta; orbit.phi = view.phi; orbit.radius = view.radius;
+      intro.active = true; intro.t = 0;
+      intro.from = camera.position.clone();
+      intro.to = new THREE.Vector3(
+        orbit.target.x + orbit.radius * Math.sin(orbit.phi) * Math.sin(orbit.theta),
+        orbit.target.y + orbit.radius * Math.cos(orbit.phi),
+        orbit.target.z + orbit.radius * Math.sin(orbit.phi) * Math.cos(orbit.theta));
+      return true;
+    }
+    buildMonitorFn = buildMonitor;
+
+    /* ----- Hologramme de NÉO (projeté par le puck posé sur le bureau) ----- */
+    holo = new THREE.Group();
+    holo.position.set(2.55, holoBaseY, 0.35);
+    group.add(holo);
+    var holoMat = new THREE.MeshBasicMaterial({ color: 0x38e1ff, wireframe: true, transparent: true, opacity: 0.5 });
+    holoCore = new THREE.Mesh(new THREE.IcosahedronGeometry(0.34, 2), holoMat);
+    holo.add(holoCore);
+    var inner = new THREE.Mesh(new THREE.IcosahedronGeometry(0.17, 1),
+      new THREE.MeshBasicMaterial({ color: 0x9beeff, transparent: true, opacity: 0.85 }));
+    inner.name = 'inner'; holo.add(inner);
+    holoRings = new THREE.Group();
+    [0.5, 0.66, 0.82].forEach(function (rad, i) {
+      var ring = new THREE.Mesh(new THREE.TorusGeometry(rad, 0.008, 8, 64),
+        new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.55 - i * 0.12 }));
+      ring.rotation.x = Math.PI / 2 + (i - 1) * 0.28;
+      ring.rotation.y = i * 0.6;
+      holoRings.add(ring);
+    });
+    holo.add(holoRings);
+    // cône de projection
+    var cone = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.05, 32, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.05, side: THREE.DoubleSide, depthWrite: false }));
+    cone.position.set(2.55, 0.82, 0.35); group.add(cone);
+    coneMesh = cone;
+    var emitterDot = new THREE.Mesh(new THREE.SphereGeometry(0.045, 14, 12), glowCyan);
+    emitterDot.position.set(2.55, 0.1, 0.35); group.add(emitterDot);
+    emitterMesh = emitterDot;
+    // particules holographiques montantes
+    var pGeo = new THREE.BufferGeometry();
+    var pCount = 130, pPos = new Float32Array(pCount * 3);
+    for (var p = 0; p < pCount; p++) {
+      var a = Math.random() * Math.PI * 2, rr = Math.random() * 0.5;
+      pPos[p * 3] = Math.cos(a) * rr;
+      pPos[p * 3 + 1] = Math.random() * 1.1 - 0.5;
+      pPos[p * 3 + 2] = Math.sin(a) * rr;
+    }
+    pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+    var holoPts = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0x7deeff, size: 0.02, transparent: true, opacity: 0.8 }));
+    holoPts.name = 'pts'; holo.add(holoPts);
+
+    /* ----- Sol de la pièce + mur du fond (le bureau flotte dans une pièce sombre et chaude) ----- */
+    var floor = new THREE.Mesh(new THREE.CircleGeometry(30, 48),
+      new THREE.MeshStandardMaterial({ color: 0x17100a, metalness: 0.05, roughness: 0.92, envMap: env, envMapIntensity: 0.2 }));
+    floor.rotation.x = -Math.PI / 2; floor.position.y = -1.72; floor.receiveShadow = true; scene.add(floor);
+    var backWall = new THREE.Mesh(new THREE.PlaneGeometry(46, 16),
+      new THREE.MeshStandardMaterial({ color: 0x120d08, roughness: 0.95, envMap: env, envMapIntensity: 0.12 }));
+    backWall.position.set(0, 4.5, -8.5); backWall.receiveShadow = true; scene.add(backWall);
+    // lueur chaude discrète derrière le bureau, comme une fenêtre voilée au loin
+    var warmGlow = new THREE.Mesh(new THREE.PlaneGeometry(7, 4.4),
+      new THREE.MeshBasicMaterial({ color: 0x2a1a0c, transparent: true, opacity: 0.55 }));
+    warmGlow.position.set(-4.5, 2.6, -8.4); scene.add(warmGlow);
+
+    /* ----- Poussière dans la lumière ----- */
+    var dGeo = new THREE.BufferGeometry();
+    var dCount = 420, dPos = new Float32Array(dCount * 3);
+    for (var d = 0; d < dCount; d++) {
+      dPos[d * 3] = (Math.random() - 0.5) * 16;
+      dPos[d * 3 + 1] = Math.random() * 6;
+      dPos[d * 3 + 2] = (Math.random() - 0.5) * 12;
+    }
+    dGeo.setAttribute('position', new THREE.BufferAttribute(dPos, 3));
+    dust = new THREE.Points(dGeo, new THREE.PointsMaterial({ color: 0xaad4ff, size: 0.02, transparent: true, opacity: 0.4, depthWrite: false }));
+    scene.add(dust);
+
+    clock = new THREE.Clock();
+    bindPointer(stage);
+    window.addEventListener('resize', onResize);
+    running = true;
+    animate();
+    return true;
+  }
+
+  function onResize() {
+    var stage = document.getElementById('stage');
+    if (!renderer || !stage) return;
+    camera.aspect = stage.clientWidth / stage.clientHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(stage.clientWidth, stage.clientHeight);
+  }
+
+  function bindPointer(stage) {
+    var el = renderer.domElement;
+    var dragging = false, px = 0, py = 0, moved = 0;
+    el.style.touchAction = 'none';
+    el.addEventListener('pointerdown', function (e) {
+      dragging = true; moved = 0; px = e.clientX; py = e.clientY;
+      intro.active = false; orbit.auto = false;
+      el.setPointerCapture(e.pointerId);
+    });
+    el.addEventListener('pointermove', function (e) {
+      if (!dragging) return;
+      var dx = e.clientX - px, dy = e.clientY - py;
+      moved += Math.abs(dx) + Math.abs(dy);
+      px = e.clientX; py = e.clientY;
+      orbit.theta -= dx * 0.005;
+      orbit.phi = Math.max(0.5, Math.min(1.45, orbit.phi - dy * 0.005));
+    });
+    el.addEventListener('pointerup', function (e) {
+      dragging = false;
+      // clic sans glisser sur l'écran → ouvrir le terminal 2D
+      if (moved < 6) {
+        var hit = raycastScreen(e);
+        if (hit) TerminalCore.bus.emit('open-overlay');
+      }
+      setTimeout(function () { orbit.auto = true; }, 4000);
+    });
+    el.addEventListener('wheel', function (e) {
+      e.preventDefault();
+      intro.active = false;
+      orbit.radius = Math.max(4.2, Math.min(13, orbit.radius + e.deltaY * 0.01));
+    }, { passive: false });
+  }
+
+  var raycaster = null, mouseV = null;
+  function raycastScreen(e) {
+    if (!THREEref || !screenMesh) return false;
+    if (!raycaster) { raycaster = new THREEref.Raycaster(); mouseV = new THREEref.Vector2(); }
+    var rect = renderer.domElement.getBoundingClientRect();
+    mouseV.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    mouseV.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(mouseV, camera);
+    return raycaster.intersectObject(screenMesh, false).length > 0;
+  }
+
+  function animate() {
+    if (!running) return;
+    rafId = requestAnimationFrame(animate);
+    var dt = Math.min(clock.getDelta(), 0.05);
+    var t = clock.elapsedTime;
+
+    // caméra : intro cinématique puis orbite douce
+    if (intro.active) {
+      intro.t += dt / 3.2;
+      var k = intro.t >= 1 ? 1 : 1 - Math.pow(1 - intro.t, 3);
+      camera.position.lerpVectors(intro.from, intro.to, k);
+      camera.lookAt(orbit.target);
+      if (intro.t >= 1) intro.active = false;
+    } else {
+      if (orbit.auto) orbit.theta += dt * 0.05;
+      camera.position.set(
+        orbit.target.x + orbit.radius * Math.sin(orbit.phi) * Math.sin(orbit.theta),
+        orbit.target.y + orbit.radius * Math.cos(orbit.phi),
+        orbit.target.z + orbit.radius * Math.sin(orbit.phi) * Math.cos(orbit.theta));
+      camera.lookAt(orbit.target);
+    }
+
+    // hologramme : flottement + pulsation quand NÉO parle
+    pulse = Math.max(0, pulse - dt * 1.4);
+    var s = 1 + Math.sin(t * 2.1) * 0.03 + pulse * 0.22;
+    holo.scale.set(s, s, s);
+    holo.position.y = holoBaseY + Math.sin(t * 1.3) * 0.07;
+    holoCore.rotation.y += dt * (0.5 + pulse * 2.4);
+    holoCore.rotation.x += dt * 0.22;
+    holoRings.rotation.y -= dt * (0.35 + pulse * 1.6);
+    var inner = holo.getObjectByName('inner');
+    if (inner) { var is = 1 + Math.sin(t * 3.2) * 0.1 + pulse * 0.3; inner.scale.set(is, is, is); }
+    var pts = holo.getObjectByName('pts');
+    if (pts) pts.rotation.y += dt * 0.4;
+    // l'hologramme « regarde » la caméra
+    holo.rotation.y = Math.atan2(camera.position.x - holo.position.x, camera.position.z - holo.position.z) * 0.35;
+
+    // scintillement très subtil du tube cathodique : lueur sur le bureau + dalle
+    if (crtLightRef) crtLightRef.intensity = 0.78 + Math.sin(t * 43.7) * 0.035 + Math.sin(t * 12.9) * 0.045 + pulse * 0.2;
+    if (retroScreenMat) retroScreenMat.color.setScalar(0.965 + Math.sin(t * 39.1) * 0.012 + Math.sin(t * 6.7) * 0.01);
+    // LED disque dur : clignotement d'activité irrégulier
+    if (hddLedMat) {
+      var hddOn = (Math.sin(t * 8.7) + Math.sin(t * 23.3) * 0.6) > 0.75 || pulse > 0.55;
+      hddLedMat.emissiveIntensity = hddOn ? 2.8 : 0.25;
+    }
+
+    if (dust) { dust.rotation.y += dt * 0.008; dust.position.y = Math.sin(t * 0.18) * 0.15; }
+    renderer.render(scene, camera);
+  }
+
+  var THREEref = null;
+  var renderQueued = false;
+  function requestScreenRender() {
+    if (renderQueued) return;
+    renderQueued = true;
+    requestAnimationFrame(function () {
+      renderQueued = false;
+      ScreenCanvas.draw({
+        lines: TerminalCore.getLines(),
+        input: TerminalCore.getInput(),
+        prompt: TerminalCore.promptText(),
+        mode: TerminalCore.getMode(),
+        botName: TERMINAL_IA3D_CONFIG.botName,
+        scanlines: TERMINAL_IA3D_CONFIG.scanlines
+      });
+      if (screenTex) screenTex.needsUpdate = true;
+    });
+  }
+
+  return {
+    init: function (THREE_) {
+      THREEref = THREE_;
+      try { return build(THREE_); } catch (e) { return false; }
+    },
+    requestScreenRender: requestScreenRender,
+    pokeHolo: function () { pulse = 1; },
+    resetCamera: function () {
+      intro.active = true; intro.t = 0;
+      intro.from = camera.position.clone();
+      orbit.theta = view.theta; orbit.phi = view.phi; orbit.radius = view.radius;
+      intro.to = new THREEref.Vector3(
+        orbit.target.x + orbit.radius * Math.sin(orbit.phi) * Math.sin(orbit.theta),
+        orbit.target.y + orbit.radius * Math.cos(orbit.phi),
+        orbit.target.z + orbit.radius * Math.sin(orbit.phi) * Math.cos(orbit.theta));
+    },
+    useKiosk: function () {
+      if (hardwareBuilt || !buildKioskFn) return false;
+      hardwareBuilt = true; modelState = 'retro';
+      buildKioskFn();
+      requestScreenRender();
+      return true;
+    },
+    /* Charge le moniteur TV CCTV : URL hébergée → models/ local → repli (onDone('fallback')).
+       Chaque tentative a un délai maximal de 25 s pour ne jamais bloquer l'écran de chargement. */
+    loadMonitor: function (onProgress, onDone) {
+      if (!THREEref || !THREEref.GLTFLoader || !buildMonitorFn) { onDone('fallback'); return; }
+      var urls = TERMINAL_IA3D_CONFIG.monitorUrls || [];
+      var idx = 0, settled = false;
+      function attempt() {
+        if (settled) return;
+        if (idx >= urls.length) { settled = true; modelState = 'fallback'; onDone('fallback'); return; }
+        var url = urls[idx];
+        var myIdx = idx;
+        idx++;
+        var timedOut = false;
+        var timer = setTimeout(function () { timedOut = true; attempt(); }, 25000);
+        var loader = new THREEref.GLTFLoader();
+        loader.load(url, function (gltf) {
+          if (timedOut || settled) return;
+          clearTimeout(timer); settled = true;
+          try {
+            buildMonitorFn(gltf);
+            hardwareBuilt = true;
+            modelState = myIdx === 0 ? 'online' : 'local';
+            requestScreenRender();
+            onDone(modelState);
+          } catch (e) { modelState = 'fallback'; onDone('fallback'); }
+        }, function (ev) {
+          if (onProgress && ev && ev.total > 0) onProgress(Math.round(ev.loaded / ev.total * 100));
+        }, function () {
+          if (timedOut || settled) return;
+          clearTimeout(timer);
+          attempt();
+        });
+      }
+      attempt();
+    },
+    getModelState: function () { return modelState; },
+    isRunning: function () { return running; },
+    destroy: function () {
+      running = false;
+      if (rafId) cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', onResize);
+      if (renderer) { renderer.dispose(); if (renderer.domElement.parentNode) renderer.domElement.parentNode.removeChild(renderer.domElement); }
+    }
+  };
+})();
+
+/* Chargement Three.js : chaîne de 3 CDN, repli automatique */
+function loadThreeChain(done) {
+  var urls = [
+    'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
+    'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js',
+    'https://unpkg.com/three@0.128.0/build/three.min.js'
+  ];
+  var i = 0;
+  function attempt() {
+    if (window.THREE) { done(true); return; }
+    if (i >= urls.length) { done(false); return; }
+    var s = document.createElement('script');
+    s.src = urls[i++];
+    s.onload = function () { window.THREE ? done(true) : attempt(); };
+    s.onerror = attempt;
+    document.head.appendChild(s);
+  }
+  attempt();
+}
+
+/* Chargement du GLTFLoader (build « examples/js » compatible Three r128) : chaîne de CDN, repli automatique */
+function loadGLTFChain(done) {
+  if (window.THREE && window.THREE.GLTFLoader) { done(true); return; }
+  var urls = [
+    'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js',
+    'https://unpkg.com/three@0.128.0/examples/js/loaders/GLTFLoader.js'
+  ];
+  var i = 0;
+  function attempt() {
+    if (window.THREE && window.THREE.GLTFLoader) { done(true); return; }
+    if (i >= urls.length) { done(false); return; }
+    var s = document.createElement('script');
+    s.src = urls[i++];
+    s.onload = function () { (window.THREE && window.THREE.GLTFLoader) ? done(true) : attempt(); };
+    s.onerror = attempt;
+    document.head.appendChild(s);
+  }
+  attempt();
+}
+
+/* =====================================================================
+   INTERFACE — overlay 2D, HUD, clavier global, panneaux.
+   ===================================================================== */
+(function UI() {
+  var CFG = TERMINAL_IA3D_CONFIG;
+  var out = document.getElementById('termout');
+  var input = document.getElementById('terminput');
+  var form = document.getElementById('termform');
+  var ps1 = document.getElementById('ps1');
+  var overlay = document.getElementById('overlay');
+  var chips = document.getElementById('chips');
+  var overlayOpen = false;
+
+  var CHIP_SETS = {
+    shell: ['aide', 'salles', 'visite', 'neo', 'histoire'],
+    chat: ['Parle-moi de la Chute', 'Quelles sont les salles ?', 'Raconte-moi une blague', 'La visite guidée', 'quitter']
+  };
+  function renderChips() {
+    var set = CHIP_SETS[TerminalCore.getMode()];
+    chips.innerHTML = '';
+    set.forEach(function (label) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'chip'; b.textContent = label;
+      b.addEventListener('click', function () { submit(label); input.focus(); });
+      chips.appendChild(b);
+    });
+    chips.classList.toggle('show', overlayOpen);
+  }
+
+  var lastLineCount = -1;
+  function renderOverlay() {
+    var lines = TerminalCore.getLines();
+    if (lines.length !== lastLineCount) {
+      lastLineCount = lines.length;
+      out.innerHTML = lines.map(function (ln) {
+        var div = document.createElement('div');
+        div.className = 'l-' + ln.cls;
+        div.textContent = ln.text || ' ';
+        return div.outerHTML;
+      }).join('');
+    } else if (lines.length) {
+      var last = out.lastElementChild;
+      if (last) last.textContent = lines[lines.length - 1].text || ' ';
+    }
+    out.scrollTop = out.scrollHeight;
+    ps1.textContent = TerminalCore.promptText();
+    if (document.activeElement !== input) input.value = TerminalCore.getInput();
+  }
+
+  function submit(text) {
+    TerminalCore.execute(text);
+    TerminalCore.setInput('');
+    input.value = '';
+    SoundFX.blip(TerminalCore.getMode() === 'chat' ? 660 : 520);
+  }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    submit(input.value);
+  });
+  input.addEventListener('input', function () { TerminalCore.setInput(input.value); });
+  input.addEventListener('keydown', function (e) {
+    SoundFX.key();
+    if (e.key === 'ArrowUp') { e.preventDefault(); var v = TerminalCore.historyPrev(input.value); input.value = v; TerminalCore.setInput(v); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); var v2 = TerminalCore.historyNext(); input.value = v2; TerminalCore.setInput(v2); }
+    else if (e.key === 'Tab') {
+      e.preventDefault();
+      var cur = input.value;
+      var matches = TerminalCore.completions(cur);
+      if (matches.length === 1) { input.value = matches[0] + ' '; TerminalCore.setInput(input.value); }
+      else if (matches.length > 1) { TerminalCore.print(matches.join('   '), 'dim'); }
+    }
+  });
+
+  /* ----- clavier global (mode 3D : on tape, le terminal écoute) ----- */
+  document.addEventListener('keydown', function (e) {
+    if (overlayOpen) return;
+    if (e.target && (e.target.tagName === 'TEXTAREA' || (e.target.tagName === 'INPUT' && e.target !== input))) return;
+    if (document.querySelector('.modal.open')) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    var cur = TerminalCore.getInput();
+    if (e.key === 'Enter') { e.preventDefault(); submit(cur); }
+    else if (e.key === 'Backspace') { e.preventDefault(); TerminalCore.setInput(cur.slice(0, -1)); SoundFX.key(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); TerminalCore.setInput(TerminalCore.historyPrev(cur)); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); TerminalCore.setInput(TerminalCore.historyNext()); }
+    else if (e.key === 'Tab') {
+      e.preventDefault();
+      var m = TerminalCore.completions(cur);
+      if (m.length === 1) TerminalCore.setInput(m[0] + ' ');
+      else if (m.length > 1) TerminalCore.print(m.join('   '), 'dim');
+    }
+    else if (e.key.length === 1) { TerminalCore.setInput(cur + e.key); SoundFX.key(); }
+  });
+
+  /* ----- ouverture / fermeture overlay ----- */
+  function openOverlay() {
+    overlayOpen = true;
+    overlay.classList.add('open');
+    renderChips(); renderOverlay();
+    setTimeout(function () { input.focus(); }, 60);
+    TerminalCore.bus.emit('overlay', { open: true });
+  }
+  function closeOverlay() {
+    overlayOpen = false;
+    overlay.classList.remove('open');
+    TerminalCore.bus.emit('overlay', { open: false });
+  }
+  TerminalCore.bus.on('open-overlay', openOverlay);
+  document.getElementById('btn-open').addEventListener('click', openOverlay);
+  document.getElementById('btn-close').addEventListener('click', closeOverlay);
+  overlay.addEventListener('click', function (e) { if (e.target === overlay) closeOverlay(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeOverlay(); closeModals(); } });
+  document.getElementById('btn-neo').addEventListener('click', function () {
+    openOverlay();
+    if (TerminalCore.getMode() !== 'chat') TerminalCore.execute('neo');
+  });
+  document.getElementById('btn-cam').addEventListener('click', function () { if (Scene3D.isRunning()) Scene3D.resetCamera(); });
+
+  /* ----- scanlines & son ----- */
+  var termWindow = document.getElementById('termwindow');
+  function applyScanlines() {
+    termWindow.classList.toggle('scanlines', CFG.scanlines);
+    document.getElementById('btn-scan').classList.toggle('on', CFG.scanlines);
+    document.getElementById('btn-scan').setAttribute('aria-pressed', String(CFG.scanlines));
+    Scene3D.requestScreenRender();
+  }
+  document.getElementById('btn-scan').addEventListener('click', function () { CFG.scanlines = !CFG.scanlines; applyScanlines(); });
+  TerminalCore.bus.on('toggle-scanlines', function () { CFG.scanlines = !CFG.scanlines; applyScanlines(); });
+  var btnSound = document.getElementById('btn-sound');
+  function applySound() {
+    btnSound.textContent = 'Son : ' + (SoundFX.isOn() ? 'on' : 'off');
+    btnSound.classList.toggle('on', SoundFX.isOn());
+    btnSound.setAttribute('aria-pressed', String(SoundFX.isOn()));
+  }
+  btnSound.addEventListener('click', function () { SoundFX.toggle(); applySound(); if (SoundFX.isOn()) SoundFX.blip(880); });
+  TerminalCore.bus.on('toggle-sound', function () {
+    SoundFX.toggle(); applySound();
+    TerminalCore.print('Sons de frappe : ' + (SoundFX.isOn() ? 'activés.' : 'coupés.'), 'dim');
+  });
+  applyScanlines(); applySound();
+
+  /* ----- modales ----- */
+  function closeModals() { document.querySelectorAll('.modal.open').forEach(function (m) { m.classList.remove('open'); }); }
+  document.getElementById('btn-integ').addEventListener('click', function () { document.getElementById('modal-integ').classList.add('open'); });
+  document.getElementById('btn-credits').addEventListener('click', function () { document.getElementById('modal-credits').classList.add('open'); });
+  document.querySelectorAll('[data-close]').forEach(function (b) {
+    b.addEventListener('click', function () { document.getElementById(b.getAttribute('data-close')).classList.remove('open'); });
+  });
+  document.querySelectorAll('.modal').forEach(function (m) {
+    m.addEventListener('click', function (e) { if (e.target === m) m.classList.remove('open'); });
+  });
+  document.getElementById('btn-copy').addEventListener('click', function () {
+    var txt = document.getElementById('snippet-api').textContent;
+    var msg = document.getElementById('copymsg');
+    function ok() { msg.textContent = 'Snippet copié ✓'; setTimeout(function () { msg.textContent = ''; }, 2600); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(ok, function () { fallbackCopy(txt); ok(); });
+    } else { fallbackCopy(txt); ok(); }
+  });
+  function fallbackCopy(txt) {
+    var ta = document.createElement('textarea');
+    ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  /* ----- branchements moteur ----- */
+  TerminalCore.bus.on('render', function () { renderOverlay(); Scene3D.requestScreenRender(); });
+  TerminalCore.bus.on('mode', function () { renderChips(); renderOverlay(); });
+  TerminalCore.bus.on('bot:typing', function (e) { if (e.active) Scene3D.pokeHolo(); });
+  TerminalCore.bus.on('command', function () { Scene3D.pokeHolo(); });
+  renderChips();
+
+  window.__TerminalUI = { open: openOverlay, close: closeOverlay, isOpen: function () { return overlayOpen; } };
+})();
+
+/* =====================================================================
+   API PUBLIQUE — window.TerminalIA3D
+   C'est LE point d'intégration pour Musée 2026 ou tout autre site.
+   ===================================================================== */
+window.TerminalIA3D = (function () {
+  var bus = TerminalCore.bus;
+  var fwd = {};
+  ['ready', 'command', 'bot:message', 'mode'].forEach(function (ev) {
+    bus.on(ev, function (data) { if (fwd[ev]) fwd[ev].forEach(function (cb) { try { cb(data); } catch (e) {} }); });
+  });
+  bus.on('overlay', function (d) {
+    var ev = d.open ? 'open' : 'close';
+    if (fwd[ev]) fwd[ev].forEach(function (cb) { try { cb(d); } catch (e) {} });
+  });
+  return {
+    version: TERMINAL_IA3D_CONFIG.version,
+    config: TERMINAL_IA3D_CONFIG,
+    init: function (container, options) {
+      // Ce fichier EST le terminal complet : init() applique les options
+      // et confirme le montage (le conteneur hôte peut être un iframe).
+      if (options) {
+        if (options.botName) this.setBotName(options.botName);
+        if (options.accent) document.documentElement.style.setProperty('--accent', options.accent);
+        if (typeof options.sound === 'boolean' && options.sound !== SoundFX.isOn()) SoundFX.toggle();
+        if (typeof options.scanlines === 'boolean' && options.scanlines !== TERMINAL_IA3D_CONFIG.scanlines) document.getElementById('btn-scan').click();
+        if (options.welcome) TERMINAL_IA3D_CONFIG.welcome = options.welcome;
+      }
+      return this;
+    },
+    open: function () { window.__TerminalUI.open(); },
+    close: function () { window.__TerminalUI.close(); },
+    sendCommand: function (cmd) { TerminalCore.execute(cmd); },
+    on: function (event, cb) { if (typeof cb === 'function') (fwd[event] = fwd[event] || []).push(cb); },
+    setBotName: function (name) {
+      TerminalCore.setBotName(name);
+      document.getElementById('statuslabel').textContent = TERMINAL_IA3D_CONFIG.botName + ' · EN LIGNE';
+    },
+    registerCommand: function (name, def) { TerminalCore.registerCommand(name, def); },
+    print: function (text, cls) { TerminalCore.print(text, cls); },
+    destroy: function () { Scene3D.destroy(); }
+  };
+})();
+
+/* =====================================================================
+   DÉMARRAGE — chargement progressif, jamais d'écran noir.
+   ===================================================================== */
+(function start() {
+  var fill = document.getElementById('loadfill');
+  var msg = document.getElementById('loadmsg');
+  var loader = document.getElementById('loader');
+  function progress(pct, text) { fill.style.width = pct + '%'; if (text) msg.textContent = text; }
+
+  function finishLoad(status) {
+    var credit = document.getElementById('modelcredit');
+    if (status === 'online' || status === 'local') {
+      TerminalCore.print('[ OK ] Moniteur TV CCTV ...................... chargé (' + (status === 'online' ? 'en ligne' : 'fichier local models/') + ')', 'dim');
+      TerminalCore.print('[ OK ] Terminal affiché en direct sur la dalle du moniteur — cliquez l\'écran pour le mode 2D.', 'dim');
+      if (credit) credit.textContent = 'Moniteur TV CCTV : modèle chargé ' + (status === 'online'
+        ? 'depuis l\'URL hébergée (lien valable jusqu\'au 6 déc. 2026).'
+        : 'depuis le fichier local models/tv_cctv_monitor.glb.');
+    } else {
+      Scene3D.useKiosk();
+      TerminalCore.print('[ OK ] PC rétro NÉO-PC 2046 .................... assemblé (CRT beige, boîtier desktop, clavier AZERTY)', 'dim');
+      TerminalCore.print('[ OK ] Terminal affiché en direct sur le tube cathodique bombé — cliquez l\'écran pour le mode 2D.', 'dim');
+      if (credit) credit.textContent = 'PC rétro NÉO-PC 2046 : poste années 90 entièrement procédural (plastique beige jauni, tube cathodique 4:3, disquettes, lampe de bureau) — aucun fichier externe. Le moniteur TV CCTV GLB reste disponible en peau alternative (option useTvMonitor).';
+    }
+    TerminalCore.print('[ OK ] Écran holographique .................. calibré', 'dim');
+    Scene3D.requestScreenRender();
+    progress(100, 'Prêt.');
+    setTimeout(function () {
+      loader.classList.add('done');
+      setTimeout(function () { loader.style.display = 'none'; }, 700);
+    }, 450);
+  }
+
+  progress(18, 'Chargement du moteur du terminal…');
+  TerminalCore.boot();
+  Scene3D.requestScreenRender();
+
+  progress(38, 'Connexion aux CDN Three.js…');
+  loadThreeChain(function (ok) {
+    if (ok) {
+      progress(52, 'Construction du studio 3D…');
+      var built = false;
+      try { built = Scene3D.init(window.THREE); } catch (e) { built = false; }
+      if (built) {
+        TerminalCore.print('[ OK ] Rendu 3D temps réel .................. actif', 'dim');
+        if (TERMINAL_IA3D_CONFIG.useTvMonitor) {
+          // Peau alternative : le moniteur TV CCTV fourni par l'utilisateur (GLB, ~19 Mo).
+          progress(60, 'Chargement du moniteur TV CCTV…');
+          loadGLTFChain(function (loaderOk) {
+            if (!loaderOk) { finishLoad('retro'); return; }
+            Scene3D.loadMonitor(function (pct) {
+              progress(60 + Math.round(pct * 0.32), 'Chargement du moniteur TV CCTV… ' + pct + ' %');
+            }, function (status) { finishLoad(status); });
+          });
+        } else {
+          // Peau par défaut : le PC rétro années 90, assemblé procéduralement (aucun téléchargement).
+          progress(78, 'Assemblage du PC rétro…');
+          finishLoad('retro');
+        }
+        return;
+      }
+    }
+    // Repli gracieux : le terminal 2D prend le relais, jamais d'écran noir.
+    progress(100, 'Mode 2D activé.');
+    TerminalCore.print('[ !! ] Rendu 3D indisponible — mode 2D complet activé, toutes les commandes et ' + TERMINAL_IA3D_CONFIG.botName + ' restent disponibles.', 'err');
+    document.getElementById('termtitle').textContent = 'néo@musée2026 : ~/terminal-ia-3d — mode 2D autonome (3D indisponible)';
+    var bar = document.getElementById('fallbackbar');
+    bar.textContent = '⚠ La 3D n\'a pas pu démarrer (CDN ou WebGL indisponible) — le terminal fonctionne en mode 2D complet.';
+    bar.classList.add('show');
+    loader.classList.add('done');
+    setTimeout(function () { loader.style.display = 'none'; }, 700);
+    window.__TerminalUI.open();
+  });
+
+  // Sécurité : si un CDN ou le modèle (19 Mo) met trop longtemps, on libère l'écran de chargement —
+  // la scène 3D (studio, hologramme) reste visible et le moniteur apparaît dès qu'il est prêt.
+  setTimeout(function () {
+    if (loader.style.display !== 'none') {
+      loader.classList.add('done');
+      setTimeout(function () { loader.style.display = 'none'; }, 700);
+    }
+  }, 45000);
+})();
+</script>
+</body>
+</html>

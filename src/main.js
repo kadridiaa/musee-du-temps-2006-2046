@@ -125,7 +125,8 @@ renderer.setAnimationLoop((maintenant) => {
   precedent = maintenant;
   if (!active) return;
   active.update(dt, (maintenant - debut) / 1000);
-  renderer.render(active.scene, active.camera);
+  if (active.rendre) active.rendre();
+  else renderer.render(active.scene, active.camera);
 });
 
 try {

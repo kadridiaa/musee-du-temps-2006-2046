@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { creerHorloge, URL_HORLOGE } from './objets/horloge.js';
+import { creerCiel, COULEUR_BROUILLARD } from './fond/ciel.js';
+import { creerAstrolabe } from './fond/astrolabe.js';
+import { creerParticules } from './fond/particules.js';
+import { creerEffets } from './fond/effets.js';
 
 const URL_MUSEE = '/assets/models/musee/musee.glb';
 const URL_HDRI = '/assets/hdri/qwantani_dusk_2_puresky_1k.hdr';
@@ -90,24 +94,51 @@ export class AccueilScene {
     this.camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.1, 500);
     this.cible = new THREE.Vector3();
     this.entree = null;
+    this.temps = 0;
+    // Mouvement réduit : toutes les animations du fond 4 fois plus lentes, pas de glitch.
+    this.vitesse = ctx.reduireMouvement ? 0.25 : 1;
 
-    this.#construireCiel(ciel);
+    this.#construireEnvironnement(ciel);
     this.#construireMusee(gltfMusee.scene);
     this.#construireLumieres();
     this.#construireHorloge(gltfHorloge);
+    this.#construireFond();
     this.#construireControles(ctx.renderer.domElement);
     this.cadrer();
+    this.redimensionner();
   }
 
-  #construireCiel(ciel) {
-    if (ciel) {
-      this.scene.background = ciel;
-      this.scene.environment = this.ctx.ressources.environnement(ciel);
-    } else {
-      this.scene.background = fondDegrade();
-      this.scene.environment = this.ctx.ressources.environnement(fondDegrade());
-    }
+  /** L'HDRI ne sert plus de fond, seulement d'éclairage (reflets PBR). */
+  #construireEnvironnement(ciel) {
+    this.scene.environment = this.ctx.ressources.environnement(ciel ?? fondDegrade());
     this.scene.environmentIntensity = 0.9;
+  }
+
+  /** Fond animé « passé → futur » : ciel, astrolabe, particules, bloom et glitch. */
+  #construireFond() {
+    const r = this.sphere.radius;
+    this.ciel = creerCiel({ rayon: 300 });
+    this.scene.add(this.ciel.mesh);
+
+    this.astrolabe = creerAstrolabe({ rayon: r * 0.98, vitesse: this.vitesse });
+    this.astrolabe.groupe.position.copy(this.horloge.racine.position).add(new THREE.Vector3(0, 0, -r * 0.5));
+    this.scene.add(this.astrolabe.groupe);
+
+    const mobile = matchMedia('(pointer: coarse)').matches || innerWidth < 768;
+    this.particules = creerParticules({
+      nombre: mobile ? 250 : 600,
+      rayon: r * 1.4,
+      hauteur: this.taille.y * 3,
+      taille: r * 0.015,
+    });
+    this.scene.add(this.particules.points);
+
+    this.effets = creerEffets(this.ctx.renderer, this.scene, this.camera, {
+      opaques: [this.musee, this.horloge.racine, ...this.astrolabe.opaques],
+      caches: [this.sol, this.ombreContact],
+      ciel: this.ciel,
+      glitchActif: !this.ctx.reduireMouvement,
+    });
   }
 
   #construireMusee(modele) {
@@ -127,7 +158,9 @@ export class AccueilScene {
     );
     sol.rotation.x = -Math.PI / 2;
     sol.receiveShadow = true;
-    this.scene.add(sol, ombreDeContact(this.taille.x, this.taille.z));
+    this.sol = sol;
+    this.ombreContact = ombreDeContact(this.taille.x, this.taille.z);
+    this.scene.add(sol, this.ombreContact);
   }
 
   #construireLumieres() {
@@ -150,7 +183,11 @@ export class AccueilScene {
       diametre: r * 1.2,
       position: new THREE.Vector3(0, this.taille.y * 0.9, -r * 4.5),
     });
-    this.horloge.racine.traverse((o) => o.isMesh && (o.castShadow = false));
+    this.horloge.racine.traverse((o) => {
+      if (!o.isMesh) return;
+      o.castShadow = false;
+      o.material.fog = false; // loin derrière : le brouillard l'effacerait
+    });
     this.scene.add(this.horloge.racine);
   }
 
@@ -184,17 +221,26 @@ export class AccueilScene {
     this.camera.aspect = innerWidth / innerHeight;
     this.camera.updateProjectionMatrix();
     const d = this.#distanceCadrage();
-    this.cible.set(0, this.taille.y * 0.35, 0);
+    this.cible.set(0, this.taille.y * 0.6, 0);
     this.camera.position.set(0, this.cible.y + Math.sin(ELEVATION) * d, Math.cos(ELEVATION) * d);
     this.camera.lookAt(this.cible);
     this.controles.target.copy(this.cible);
     this.controles.minDistance = Math.min(this.sphere.radius * 1.02, d); // toujours hors du bâtiment
     this.controles.maxDistance = d * 1.8;
     this.controles.update();
+    // Brouillard couleur bas du ciel : le bord du parvis se fond au lieu de couper net.
+    this.scene.fog = new THREE.Fog(COULEUR_BROUILLARD, d * 0.95, d * 2.1);
   }
 
   redimensionner() {
     if (!this.entree) this.cadrer();
+    this.effets.redimensionner();
+    this.particules.adapter(this.camera, innerHeight * this.ctx.renderer.getPixelRatio());
+  }
+
+  /** Rendu via le post-traitement (bloom sélectif + glitch). */
+  rendre() {
+    this.effets.rendre();
   }
 
   entrer() {
@@ -218,6 +264,11 @@ export class AccueilScene {
 
   update(dt) {
     this.horloge.mettreAJour();
+    this.temps += dt * this.vitesse;
+    this.ciel.update(this.temps, this.camera);
+    this.astrolabe.update(dt);
+    this.particules.update(this.temps);
+    this.effets.update(dt);
 
     if (this.entree) {
       const e = this.entree;

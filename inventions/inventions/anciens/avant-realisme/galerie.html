@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Galerie des inventions</title>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0b0f; }
+    body { font-family: system-ui, sans-serif; color: #e8e2d0; }
+    #info {
+      position: fixed; top: 12px; left: 12px; padding: 8px 12px;
+      background: rgba(0, 0, 0, 0.55); border-radius: 6px; font-size: 14px;
+    }
+    #message {
+      position: fixed; inset: 0; display: none;
+      align-items: center; justify-content: center; text-align: center;
+      font-size: 18px; line-height: 1.6; pointer-events: none;
+    }
+    #message code { color: #d4af37; }
+  </style>
+  <!-- Three.js est chargé depuis le dossier lib/ (aucun lien internet). -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./lib/three/three.module.js",
+        "three/addons/": "./lib/three/addons/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="info">Galerie des inventions · clic gauche : tourner · molette : zoom · clic droit : déplacer</div>
+  <div id="message"></div>
+  <script type="module" src="./galerie.js"></script>
+</body>
+</html>

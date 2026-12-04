@@ -6,11 +6,12 @@
 //     sur cette invention et décide s'il est humain ou IA.
 import { ouvrirGardien, configurerIA, exporterTraces, estReconnuHumain } from './gardien/gardien.js';
 import './dock.css';
+import { versUrlDuSite } from '../core/ressources.js';
 
 // Le serveur Mistral (/api/gardien) ne tourne pas avec Vite : le Gardien utilise ses règles locales.
 configurerIA({ actif: false });
 
-const URL_TERMINAL = '/defis/terminal/terminal-ia-3d.html';
+const URL_TERMINAL = versUrlDuSite('/defis/terminal/terminal-ia-3d.html');
 let dock = null;
 
 /** Commandes du musée ajoutées au terminal pour l'invention regardée. */

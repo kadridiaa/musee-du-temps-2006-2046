@@ -38,6 +38,8 @@ function souvenirsDisponibles() {
 
 // https://vite.dev/config/
 export default defineConfig({
+  // Sur GitHub Pages, le site est servi sous /musee-du-temps-2006-2046/ (build lancé par GitHub Actions).
+  base: process.env.GITHUB_ACTIONS ? '/musee-du-temps-2006-2046/' : '/',
   plugins: [souvenirsDisponibles()],
   devtools: {
     // Remove this `apply` property to enable devtools for build as well

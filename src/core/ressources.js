@@ -14,9 +14,19 @@ const TEXTURES = {
 };
 const PROPRIETE = { Color: 'map', NormalGL: 'normalMap', Roughness: 'roughnessMap', Metalness: 'metalnessMap' };
 
+/**
+ * Chemins « /assets/... » écrits dans le code → préfixés par la base du site
+ * (ex. /musee-du-temps-2006-2046/ sur GitHub Pages). Sans effet en local (base « / »).
+ */
+const BASE = import.meta.env.BASE_URL;
+export const versUrlDuSite = (url) => (BASE !== '/' && url.startsWith('/') && !url.startsWith(BASE) ? BASE + url.slice(1) : url);
+// Aussi pour les chargeurs créés ailleurs (souvenirs, inventions) avec le gestionnaire par défaut.
+THREE.DefaultLoadingManager.setURLModifier(versUrlDuSite);
+
 /** Chargement et cache de tous les assets (modèles, HDRI, textures). */
 export function creerRessources(renderer) {
   const manager = new THREE.LoadingManager();
+  manager.setURLModifier(versUrlDuSite);
   const gltf = new GLTFLoader(manager).setMeshoptDecoder(MeshoptDecoder);
   const hdr = new HDRLoader(manager);
   const textures = new THREE.TextureLoader(manager);

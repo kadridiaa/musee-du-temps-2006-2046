@@ -1,0 +1,40 @@
+MUSÉE 2026 — 2046 : CE QUE NOUS AVONS SURVÉCU  (V2, Nuit de l'Info 2026)
+
+LANCER EN LOCAL
+  cd site && python3 -m http.server 8080   puis http://localhost:8080
+  (ne pas ouvrir index.html en file:// : les modules ES et les GLB exigent HTTP)
+
+DÉPLOYER SUR LE VPS (145.241.173.55, Ubuntu 24.04)
+  scp -r site/* ubuntu@145.241.173.55:/tmp/musee/
+  ssh ubuntu@145.241.173.55
+  sudo apt update && sudo apt install -y nginx
+  sudo rm -rf /var/www/html/* && sudo cp -r /tmp/musee/* /var/www/html/
+  sudo systemctl reload nginx        -> http://145.241.173.55/
+  Si le pare-feu Ubuntu bloque : sudo iptables -I INPUT 6 -p tcp --dport 80 -j ACCEPT
+  (+ règle d'entrée port 80 dans la Security List du VCN Oracle)
+  Rappel : suppression du VPS (instance + VCN) seulement avec l'accord explicite de Mokhtar.
+
+MODIFIER LE CONTENU
+  Tout le contenu est dans index.html, tableau EXHIBITS (15 œuvres), ROOMS, CONTEXT, QUIZ.
+  Champ "documented" : true = fait historique, false = projection fictive.
+
+STRUCTURE
+  index.html            application complète (HTML + CSS + JS)
+  vendor/three/         three.js r160 local (secours : jsDelivr puis unpkg)
+  assets/models/        GLB optimisés (meshopt + webp)
+  assets/tex, hdr, fonts
+
+CRÉDITS (liste complète aussi dans l'app : Menu > Sources, et dans la version 2D)
+  Combinaison Neil Armstrong (scan) : Smithsonian, via google/model-viewer, CC0
+  Mercure prêt à tuer Argus (scan) : Virtual Museums of Małopolska, via gkjohnson/3d-demo-data, CC0
+  Perseverance, Ingenuity : NASA/JPL-Caltech, domaine public
+  Drone : T-Flex CAD (Sketchfab), via gkjohnson/3d-demo-data, licence Sketchfab de l'auteur
+  Littlest Tokyo : Glen Fox, via exemples three.js, CC BY 4.0
+  Soldier, X Bot, Michelle : Mixamo, via exemples three.js
+  Stork (colombe) : exemples three.js (ro.me)
+  Plante, canapé, vase : Khronos glTF-Sample-Assets, CC0 / CC BY 4.0 selon le modèle
+  Buste Lee Perry-Smith : Infinite-Realities, via exemples three.js, CC BY 3.0
+  Textures Terre et Lune : NASA, via exemples three.js, domaine public
+  HDRI kloppenheim_05 : Poly Haven, CC0
+  Marbre, béton, travertin, noyer, bronze, régolithe : générés pour le projet
+  three.js r160 : MIT ; polices Cormorant Garamond, Inter, Space Grotesk : SIL OFL

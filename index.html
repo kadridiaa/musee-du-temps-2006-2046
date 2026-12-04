@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Musée 3D des réussites de l'Humanité, de 2006 à 2046. Nuit de l'Info 2026." />
+    <title>Musée du Temps · 2006 → 2046</title>
+  </head>
+  <body>
+    <div id="scene" aria-hidden="true"></div>
+
+    <p id="chargement" role="status">Chargement du musée…</p>
+
+    <section id="ui-accueil" class="ui" hidden>
+      <header class="titre">
+        <p class="sur-titre">Nuit de l'Info 2026</p>
+        <h1 tabindex="-1">Musée du Temps</h1>
+        <p class="periode">2006 → 2046</p>
+        <p class="propos">Quarante ans de réussites de l'Humanité : vingt réelles, vingt rêvées.</p>
+      </header>
+      <div class="action">
+        <button id="entrer" class="bouton">Entrer dans le musée</button>
+        <p class="indice">ou cliquez sur le musée · glissez pour tourner autour · molette pour zoomer</p>
+      </div>
+    </section>
+
+    <section id="ui-hall" class="ui" hidden>
+      <header class="titre">
+        <h1 tabindex="-1">Le Hall</h1>
+        <p class="propos">Choisissez une époque.</p>
+      </header>
+      <footer class="pied">
+        <nav aria-label="Salles du musée">
+          <ul id="liste-salles"></ul>
+        </nav>
+        <button id="retour" class="bouton secondaire">← Retour à l'accueil</button>
+      </footer>
+    </section>
+
+    <div id="annonce" class="annonce" role="status" aria-live="polite"></div>
+    <div id="fondu" aria-hidden="true"></div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

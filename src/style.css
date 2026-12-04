@@ -1,0 +1,154 @@
+:root {
+  --creme: #fff8e7;
+  --encre: #1c1712;
+  --or: #d9a441;
+  --ombre-texte: 0 2px 12px rgb(0 0 0 / 0.55);
+  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+  color: var(--creme);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #1c1712;
+}
+
+#scene, #scene canvas {
+  position: fixed;
+  inset: 0;
+  display: block;
+  touch-action: none; /* OrbitControls gère les gestes tactiles */
+}
+
+#chargement {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  font: italic 1.6rem Georgia, serif;
+  background: #1c1712;
+  z-index: 10;
+}
+#chargement[hidden] { display: none; }
+
+/* Les calques d'interface laissent passer les clics vers la 3D, sauf sur leurs contrôles. */
+.ui {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(1.25rem, 3vw, 2.5rem);
+}
+.ui[hidden] { display: none; }
+.ui button { pointer-events: auto; }
+
+.titre { text-shadow: var(--ombre-texte); max-width: 32rem; }
+.titre h1 {
+  margin: 0;
+  font: 600 clamp(2.2rem, 5vw, 3.6rem) / 1.05 Georgia, 'Times New Roman', serif;
+  outline: none;
+}
+.sur-titre {
+  margin: 0 0 0.4rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  font-size: 0.8rem;
+  opacity: 0.85;
+}
+.periode { margin: 0.3rem 0 0; font: italic 1.5rem Georgia, serif; color: #ffe2a8; }
+.propos { margin: 0.6rem 0 0; font-size: 1.05rem; }
+
+.action { align-self: center; text-align: center; }
+.indice { margin: 0.6rem 0 0; font-size: 0.9rem; opacity: 0.85; text-shadow: var(--ombre-texte); }
+
+.bouton {
+  font: 600 1.05rem system-ui, sans-serif;
+  padding: 0.85rem 1.8rem;
+  border-radius: 999px;
+  border: 1px solid rgb(255 248 231 / 0.6);
+  background: rgb(28 23 18 / 0.55);
+  color: var(--creme);
+  backdrop-filter: blur(6px);
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+}
+.bouton:hover { background: rgb(217 164 65 / 0.85); color: var(--encre); }
+.pied { display: flex; flex-direction: column; gap: 1rem; }
+.bouton.secondaire { align-self: flex-start; font-size: 0.95rem; padding: 0.6rem 1.2rem; }
+
+:focus-visible {
+  outline: 3px solid #ffd479;
+  outline-offset: 3px;
+}
+
+/* Liste des salles du hall : double la 3D pour le clavier et les lecteurs d'écran. */
+#liste-salles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 0.75rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.salle {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 13rem;
+  text-align: left;
+  padding: 0.6rem 1rem 0.6rem 0.6rem;
+  border-radius: 0.8rem;
+  border: 1px solid rgb(255 248 231 / 0.25);
+  border-left: 4px solid var(--couleur);
+  background: rgb(28 23 18 / 0.7);
+  color: var(--creme);
+  font: 600 1rem Georgia, serif;
+  cursor: pointer;
+}
+.salle:hover { background: rgb(28 23 18 / 0.9); border-color: var(--couleur); }
+.salle .num {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--couleur);
+  color: var(--encre);
+  font-family: system-ui, sans-serif;
+}
+.salle small { display: block; font: 400 0.8rem system-ui, sans-serif; opacity: 0.8; margin-top: 0.15rem; }
+
+.annonce {
+  position: fixed;
+  left: 50%;
+  bottom: 7rem;
+  transform: translate(-50%, 1rem);
+  padding: 0.7rem 1.2rem;
+  border-radius: 0.6rem;
+  background: rgb(28 23 18 / 0.85);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s, transform 0.3s;
+}
+.annonce.visible { opacity: 1; transform: translate(-50%, 0); }
+
+#fondu {
+  position: fixed;
+  inset: 0;
+  background: #fff8e7;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.5s ease;
+}
+#fondu.actif { opacity: 1; pointer-events: auto; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition-duration: 0.01ms !important; }
+}

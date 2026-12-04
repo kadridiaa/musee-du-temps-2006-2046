@@ -1,0 +1,405 @@
+{
+  "_comment": "Manifeste des assets du Musée 2006-2046. Lu par scripts/fetch-assets.mjs. type = github | polyhaven-model | polyhaven-hdri | ambientcg | manual. 'manual' = lien de page, à télécharger à la main (zip caché derrière un bouton ou login).",
+  "outDir": "public/assets",
+  "assets": [
+    {
+      "id": "musee-mikhailovsky",
+      "type": "manual",
+      "section": "1-musee",
+      "page": "https://sketchfab.com/3d-models/mikhailovsky-palace-of-the-russian-museum-1dec759ff31a4e83954a86ab8933ccbe",
+      "name": "Mikhailovsky Palace of the Russian Museum",
+      "author": "Ilya_1392 (https://sketchfab.com/Ilya_1392)",
+      "license": "CC-BY-4.0",
+      "note": "Déjà dans le dépôt : public/assets/models/musee/musee.glb (compressé meshopt + webp 1024 depuis l'original de 51 Mo)"
+    },
+    {
+      "id": "gardien-robot",
+      "type": "github",
+      "section": "5-gardien",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/models/gltf/RobotExpressive/RobotExpressive.glb",
+      "dest": "models/gardien/RobotExpressive.glb",
+      "name": "RobotExpressive",
+      "author": "Tomás Laulhé (Quaternius), modifs Don McCurdy",
+      "license": "CC0",
+      "size": "464 Ko"
+    },
+    {
+      "id": "astronaute",
+      "type": "github",
+      "section": "4-salle4-2043",
+      "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Models/Astronaut/Astronaut.glb",
+      "dest": "models/salle4/Astronaut.glb",
+      "name": "Astronaut",
+      "author": "NASA (DigitalSpace Corporation)",
+      "license": "NASA Media Usage Guidelines (sans copyright)",
+      "size": "763 Ko"
+    },
+    {
+      "id": "lunettes-ar",
+      "type": "github",
+      "section": "4-salle4-2038",
+      "url": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/SunglassesKhronos/glTF-Binary/SunglassesKhronos.glb",
+      "dest": "models/salle4/SunglassesKhronos.glb",
+      "name": "Sunglasses Khronos",
+      "author": "Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH",
+      "license": "CC-BY 4.0",
+      "size": "371 Ko"
+    },
+    {
+      "id": "vase-fleurs",
+      "type": "github",
+      "section": "3-deco",
+      "url": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/GlassVaseFlowers/glTF-Binary/GlassVaseFlowers.glb",
+      "dest": "models/deco/GlassVaseFlowers.glb",
+      "name": "Glass Vase Flowers",
+      "author": "Eric Chadwick (vase), Rico Cilliers (fleurs)",
+      "license": "CC0",
+      "size": "1,8 Mo"
+    },
+    {
+      "id": "chaise-hall",
+      "type": "github",
+      "section": "2-hall",
+      "optional": true,
+      "url": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/SheenChair/glTF-Binary/SheenChair.glb",
+      "dest": "models/hall/SheenChair.glb",
+      "name": "Sheen Chair",
+      "author": "Eric Chadwick / Wayfair",
+      "license": "CC0",
+      "size": "4,1 Mo (à compresser)"
+    },
+    {
+      "id": "hdri-crepuscule",
+      "type": "github",
+      "section": "1-fond",
+      "optional": true,
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/equirectangular/venice_sunset_1k.hdr",
+      "dest": "hdri/venice_sunset_1k.hdr",
+      "name": "Venice Sunset (copie three.js)",
+      "author": "Poly Haven",
+      "license": "CC0",
+      "size": "1,4 Mo"
+    },
+    {
+      "id": "qwantani_dusk_2_puresky",
+      "type": "polyhaven-hdri",
+      "section": "1-fond",
+      "res": "1k",
+      "dest": "hdri/"
+    },
+    {
+      "id": "kloppenheim_02_puresky",
+      "type": "polyhaven-hdri",
+      "section": "1-fond",
+      "res": "1k",
+      "dest": "hdri/"
+    },
+    {
+      "id": "wall_clock",
+      "type": "polyhaven-model",
+      "section": "1-horloge",
+      "res": "1k",
+      "dest": "models/horloge/"
+    },
+    {
+      "id": "vintage_grandfather_clock_01",
+      "type": "polyhaven-model",
+      "section": "4-salle4-2046",
+      "res": "1k",
+      "dest": "models/machine/"
+    },
+    {
+      "id": "seadogs_compass",
+      "type": "polyhaven-model",
+      "section": "4-salle4-2046",
+      "res": "1k",
+      "dest": "models/machine/"
+    },
+    {
+      "id": "pocket_watch",
+      "type": "polyhaven-model",
+      "section": "4-salle4-2046",
+      "res": "1k",
+      "dest": "models/machine/"
+    },
+    {
+      "id": "metal_office_desk",
+      "type": "polyhaven-model",
+      "section": "2-hall",
+      "res": "1k",
+      "dest": "models/hall/"
+    },
+    {
+      "id": "standing_chalkboard_01",
+      "type": "polyhaven-model",
+      "section": "2-hall",
+      "res": "1k",
+      "dest": "models/hall/"
+    },
+    {
+      "id": "painted_wooden_bench",
+      "type": "polyhaven-model",
+      "section": "3-mobilier",
+      "res": "1k",
+      "dest": "models/mobilier/"
+    },
+    {
+      "id": "mid_century_lounge_chair",
+      "type": "polyhaven-model",
+      "section": "3-mobilier",
+      "res": "1k",
+      "dest": "models/mobilier/"
+    },
+    {
+      "id": "modern_ceiling_lamp_01",
+      "type": "polyhaven-model",
+      "section": "3-eclairage",
+      "res": "1k",
+      "dest": "models/eclairage/"
+    },
+    {
+      "id": "Chandelier_02",
+      "type": "polyhaven-model",
+      "section": "3-eclairage",
+      "res": "1k",
+      "dest": "models/eclairage/"
+    },
+    {
+      "id": "potted_plant_04",
+      "type": "polyhaven-model",
+      "section": "3-deco",
+      "res": "1k",
+      "dest": "models/deco/"
+    },
+    {
+      "id": "calathea_orbifolia_01",
+      "type": "polyhaven-model",
+      "section": "3-deco",
+      "res": "1k",
+      "dest": "models/deco/"
+    },
+    {
+      "id": "fern_02",
+      "type": "polyhaven-model",
+      "section": "3-deco",
+      "res": "1k",
+      "dest": "models/deco/"
+    },
+    {
+      "id": "fancy_picture_frame_01",
+      "type": "polyhaven-model",
+      "section": "3-cadres",
+      "res": "1k",
+      "dest": "models/cadres/"
+    },
+    {
+      "id": "hanging_picture_frame_01",
+      "type": "polyhaven-model",
+      "section": "3-cadres",
+      "res": "1k",
+      "dest": "models/cadres/"
+    },
+    {
+      "id": "standing_picture_frame_01",
+      "type": "polyhaven-model",
+      "section": "3-cadres",
+      "res": "1k",
+      "dest": "models/cadres/"
+    },
+    {
+      "id": "vintage_microscope",
+      "type": "polyhaven-model",
+      "section": "4-salle1-2008",
+      "res": "1k",
+      "dest": "models/salle1/"
+    },
+    {
+      "id": "marble_bust_01",
+      "type": "polyhaven-model",
+      "section": "4-salle1-2010",
+      "res": "1k",
+      "dest": "models/salle1/"
+    },
+    {
+      "id": "vintage_spacecraft_instrument",
+      "type": "polyhaven-model",
+      "section": "4-salle1-2014",
+      "res": "1k",
+      "dest": "models/salle1/"
+    },
+    {
+      "id": "circuit_board",
+      "type": "polyhaven-model",
+      "section": "4-salle2",
+      "res": "1k",
+      "dest": "models/salle2/"
+    },
+    {
+      "id": "gallinera_table",
+      "type": "polyhaven-model",
+      "section": "4-salle3-2034",
+      "res": "1k",
+      "dest": "models/salle3/"
+    },
+    {
+      "id": "stationery_supplies",
+      "type": "polyhaven-model",
+      "section": "4-salle3-2034",
+      "res": "1k",
+      "dest": "models/salle3/"
+    },
+    {
+      "id": "round_spectacles",
+      "type": "polyhaven-model",
+      "section": "4-salle4-2038",
+      "res": "1k",
+      "dest": "models/salle4/"
+    },
+    {
+      "id": "bunsen_burner",
+      "type": "polyhaven-model",
+      "section": "4-salle4-2037",
+      "res": "1k",
+      "dest": "models/salle4/"
+    },
+    {
+      "id": "moon_rock_01",
+      "type": "polyhaven-model",
+      "section": "4-salle4-2043",
+      "res": "1k",
+      "dest": "models/salle4/"
+    },
+    {
+      "id": "moon_rock_03",
+      "type": "polyhaven-model",
+      "section": "4-salle4-2043",
+      "res": "1k",
+      "dest": "models/salle4/"
+    },
+    {
+      "id": "Marble012",
+      "type": "ambientcg",
+      "section": "3-textures",
+      "res": "1K-JPG",
+      "dest": "textures/",
+      "usage": "sol salle 1 / hall"
+    },
+    {
+      "id": "WoodFloor051",
+      "type": "ambientcg",
+      "section": "3-textures",
+      "res": "1K-JPG",
+      "dest": "textures/",
+      "usage": "parquet salle 1"
+    },
+    {
+      "id": "Concrete034",
+      "type": "ambientcg",
+      "section": "3-textures",
+      "res": "1K-JPG",
+      "dest": "textures/",
+      "usage": "béton ciré salle 2"
+    },
+    {
+      "id": "Plaster001",
+      "type": "ambientcg",
+      "section": "3-textures",
+      "res": "1K-JPG",
+      "dest": "textures/",
+      "usage": "murs"
+    },
+    {
+      "id": "Terrazzo013",
+      "type": "ambientcg",
+      "section": "3-textures",
+      "res": "1K-JPG",
+      "dest": "textures/",
+      "usage": "sol salle 4 (blanc/doré)"
+    },
+    {
+      "id": "MetalPlates006",
+      "type": "ambientcg",
+      "section": "3-textures",
+      "res": "1K-JPG",
+      "dest": "textures/",
+      "usage": "sol/murs salle 3 futuriste"
+    },
+    {
+      "id": "coeur-nih",
+      "type": "manual",
+      "section": "4-salle1-2013",
+      "page": "https://3d.nih.gov/entries/3DPX-022787",
+      "download": "https://3d.nih.gov/entries/download/22787/1.01",
+      "name": "Human Heart 3d Model",
+      "author": "Sourav Pan (Biology Notes Online)",
+      "license": "Domaine public",
+      "note": "Fichier heart.glb ; poids à vérifier, décimer si > 3 Mo"
+    },
+    {
+      "id": "vih-nih",
+      "type": "manual",
+      "section": "4-salle1-2008",
+      "page": "https://3d.nih.gov/entries/3DPX-003873",
+      "download": "https://3d.nih.gov/entries/download/3873/2",
+      "name": "HIV virion (cutaway)",
+      "author": "James Tyrwhitt Drake",
+      "license": "CC0",
+      "note": "Modèle cellPACK probablement lourd : décimer fort ou faire le virus en procédural"
+    },
+    {
+      "id": "kenney-furniture-kit",
+      "type": "manual",
+      "section": "3-mobilier",
+      "page": "https://kenney.nl/assets/furniture-kit",
+      "author": "Kenney",
+      "license": "CC0",
+      "note": "Direction B (low-poly). Bouton Download > Continue without donating"
+    },
+    {
+      "id": "kenney-space-station-kit",
+      "type": "manual",
+      "section": "4-salle4-2043",
+      "page": "https://kenney.nl/assets/space-station-kit",
+      "author": "Kenney",
+      "license": "CC0",
+      "note": "Modules de base lunaire"
+    },
+    {
+      "id": "kenney-modular-space-kit",
+      "type": "manual",
+      "section": "4-salle3",
+      "page": "https://opengameart.org/content/modular-space-kit",
+      "author": "Kenney",
+      "license": "CC0",
+      "note": "FBX/OBJ/glTF, 7 Mo"
+    },
+    {
+      "id": "quaternius-scifi-megakit",
+      "type": "manual",
+      "section": "4-salle3",
+      "page": "https://quaternius.com/packs/modularscifimegakit.html",
+      "author": "Quaternius",
+      "license": "CC0",
+      "note": "glTF inclus, zip standard ~49 Mo : ne garder que 5-10 pièces"
+    },
+    {
+      "id": "quaternius-ultimate-space-kit",
+      "type": "manual",
+      "section": "4-salle4-2043",
+      "page": "https://quaternius.com/packs/ultimatespacekit.html",
+      "author": "Quaternius",
+      "license": "CC0",
+      "note": "Planètes, véhicules, persos animés"
+    },
+    {
+      "id": "sketchfab-time-loop",
+      "type": "manual",
+      "section": "4-salle4-2046",
+      "page": "https://sketchfab.com/3d-models/time-loop-e978eff70cbe41838909061972f31377",
+      "name": "Time Loop",
+      "author": "Mr. The Savage (mrthesavage)",
+      "license": "CC-BY 4.0",
+      "note": "1,3k triangles, 1 animation. Login Sketchfab requis"
+    }
+  ]
+}

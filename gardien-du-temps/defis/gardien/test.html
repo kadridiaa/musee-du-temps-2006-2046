@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Test du Gardien du temps</title>
+  <style>
+    body { font-family: Georgia, serif; background: #f3ecdc; color: #3b3226; padding: 24px; }
+    button.inv { margin: 4px; padding: 8px 14px; border: 1px solid #c9a959; background: #fff; border-radius: 8px; cursor: pointer; }
+    button.inv:hover { background: #f6ecd2; }
+    #outils { margin-top: 20px; }
+  </style>
+</head>
+<body>
+  <h1>Test : Parler au Gardien</h1>
+  <p>Un bouton par invention (lancer avec <code>npm run galerie</code> ou <code>node serveur.js</code>, puis ouvrir <code>/defis/gardien/test.html</code>).</p>
+  <div id="boutons"></div>
+  <div id="outils">
+    <button class="inv" id="oubli">Oublier que je suis humain (réinitialiser)</button>
+  </div>
+
+  <script type="module">
+    import { INVENTIONS } from '../../inventions/liste.js';
+    import { ouvrirGardien, reinitialiserVisiteur } from './gardien.js';
+
+    const zone = document.getElementById('boutons');
+    for (const inv of INVENTIONS) {
+      const b = document.createElement('button');
+      b.className = 'inv';
+      b.textContent = `Parler au Gardien : ${inv.nom}`;
+      b.addEventListener('click', () => ouvrirGardien(inv.id));
+      zone.appendChild(b);
+    }
+    document.getElementById('oubli').addEventListener('click', () => {
+      reinitialiserVisiteur();
+      alert('Le Gardien ne te reconnaît plus.');
+    });
+  </script>
+</body>
+</html>

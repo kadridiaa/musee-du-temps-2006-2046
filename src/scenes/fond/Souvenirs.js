@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import disponibles from 'virtual:souvenirs-disponibles';
-import { SOUVENIRS } from '../../data/souvenirs.js';
+import { SOUVENIRS_CIEL } from '../../data/souvenirs.js';
 import { facteurAutorise } from './zones.js';
 
 const IMAGES = new Set(disponibles);
+// Un souvenir réel ne s'affiche qu'avec sa vraie photo : jamais d'icône pour le réel.
+const LISTE = SOUVENIRS_CIEL.filter((s) => !s.reel || IMAGES.has(s.fichier));
 const TOUR = Math.PI * 2;
 const alea = (min, max) => min + Math.random() * (max - min);
 const OPACITE_BASE = 0.85;
@@ -131,20 +133,17 @@ const fragmentShader = /* glsl */ `
 
 // ───────────────────────── Orbites et emplacements ─────────────────────────
 
-// Larges et lentes, centrées derrière le musée, à trois profondeurs (proche, moyenne, lointaine).
-// rayon × rayon englobant, hauteur × hauteur du musée, recul × profondeur du musée.
-// Réglées pour qu'une image passe ~40 % de son tour dans le ciel libre (hors zones interdites).
+// Quatre couches de profondeur, larges et lentes, centrées sur ou derrière le musée.
+// rayon × rayon englobant, hauteur × hauteur du musée, recul × profondeur du musée,
+// taille = facteur de taille des images de la couche (les proches sont plus grandes et plus nettes).
 const ORBITES = [
-  { rayon: 1.3, hauteur: 1.8, recul: 1.0, inclinaison: new THREE.Euler(0.08, 0, 0.05), periode: 220, sens: 1 },
-  { rayon: 1.6, hauteur: 1.5, recul: 1.5, inclinaison: new THREE.Euler(-0.06, 0, -0.08), periode: 290, sens: -1 },
-  { rayon: 1.9, hauteur: 2.1, recul: 2.0, inclinaison: new THREE.Euler(0.1, 0, -0.04), periode: 370, sens: 1 },
+  { rayon: 1.5, hauteur: 1.2, recul: 0.0, taille: 1.25, nettete: 0.5, inclinaison: new THREE.Euler(0.06, 0, 0.04), periode: 260, sens: 1 },
+  { rayon: 2.0, hauteur: 1.9, recul: 0.8, taille: 1.0, nettete: 0.25, inclinaison: new THREE.Euler(-0.05, 0, -0.06), periode: 320, sens: -1 },
+  { rayon: 2.6, hauteur: 2.6, recul: 1.6, taille: 0.85, nettete: 0.1, inclinaison: new THREE.Euler(0.08, 0, -0.03), periode: 400, sens: 1 },
+  { rayon: 3.2, hauteur: 1.2, recul: 2.4, taille: 0.7, nettete: 0, inclinaison: new THREE.Euler(-0.04, 0, 0.05), periode: 480, sens: -1 },
 ];
 // Écran étroit (téléphone) : orbites plus serrées pour rester dans le cadre.
-const ORBITES_MOBILE = [
-  { ...ORBITES[0], rayon: 0.95, recul: 1.0 },
-  { ...ORBITES[1], rayon: 1.05, recul: 1.5 },
-  { ...ORBITES[2], rayon: 1.15, recul: 2.0, hauteur: 2.4 },
-];
+const ORBITES_MOBILE = ORBITES.map((o) => ({ ...o, rayon: o.rayon * 0.6 }));
 const DUREE_FONDU = 2.5;
 
 /**
@@ -161,19 +160,19 @@ export class Souvenirs {
     this.effetsActifs = effetsActifs;
     this.taille = taille;
     this.rayonMusee = rayon;
-    this.largeur = rayon * 0.34; // plus grande dimension d'une image : ≈ 1/5 de l'écran au premier plan
-    this.maxVisibles = mobile ? 5 : 10;
+    this.largeur = rayon * 0.42; // plus grande dimension d'une image : ≈ 1/4 de l'écran au premier plan
+    this.maxVisibles = mobile ? 8 : 16;
     this.survolee = null;
     /** Zones interdites : fonctions (camera) → rectangle écran {x0, y0, x1, y1} en NDC. */
     this.zonesInterdites = [];
 
-    this.textures = SOUVENIRS.map((s) => this.#texture(s));
-    this.file = SOUVENIRS.map((_, i) => i).sort(() => Math.random() - 0.5);
+    this.textures = LISTE.map((s) => this.#texture(s));
+    this.file = LISTE.map((_, i) => i).sort(() => Math.random() - 0.5);
 
     const geometrie = new THREE.PlaneGeometry(1, 1); // partagée ; l'échelle donne le ratio
     // Plus d'emplacements que d'images visibles : chacun ne passe qu'une partie de son tour dans le ciel libre.
     const orbites = mobile ? ORBITES_MOBILE : ORBITES;
-    const nbEmplacements = mobile ? 7 : 14;
+    const nbEmplacements = mobile ? 12 : 32;
     const parOrbite = Math.ceil(nbEmplacements / orbites.length);
     this.emplacements = [];
     for (let i = 0; i < nbEmplacements; i++) {
@@ -202,6 +201,8 @@ export class Souvenirs {
         rayon: o.rayon * rayon,
         hauteur: o.hauteur * taille.y,
         recul: o.recul * taille.z,
+        facteur: o.taille,
+        netteteCouche: o.nettete,
         omega: (o.sens * TOUR) / o.periode,
         phase: (Math.floor(i / orbites.length) / parOrbite) * TOUR + (i % orbites.length) * 1.3,
         souvenir: null,
@@ -240,18 +241,19 @@ export class Souvenirs {
   }
 
   #appliquer(e) {
-    const { texture, ratio } = this.textures[SOUVENIRS.indexOf(e.souvenir)];
+    const { texture, ratio } = this.textures[LISTE.indexOf(e.souvenir)];
     e.uniforms.uMap.value = texture;
     e.uniforms.uHolo.value = e.souvenir.reel ? 0 : 1;
     // Garde le ratio de la photo ; la plus grande dimension vaut this.largeur.
-    e.l = ratio >= 1 ? this.largeur : this.largeur * ratio;
-    e.h = ratio >= 1 ? this.largeur / ratio : this.largeur;
+    const largeur = this.largeur * e.facteur;
+    e.l = ratio >= 1 ? largeur : largeur * ratio;
+    e.h = ratio >= 1 ? largeur / ratio : largeur;
   }
 
   /** Rotation de la liste : l'emplacement prend le prochain souvenir et rend l'ancien. */
   #prendreSuivant(e) {
-    if (e.souvenir) this.file.push(SOUVENIRS.indexOf(e.souvenir));
-    e.souvenir = SOUVENIRS[this.file.shift()];
+    if (e.souvenir) this.file.push(LISTE.indexOf(e.souvenir));
+    e.souvenir = LISTE[this.file.shift()];
     e.uniforms.uDissolution.value = 0;
     e.uniforms.uGlitch.value = 0;
     e.sortie = false;
@@ -322,7 +324,9 @@ export class Souvenirs {
       // Zones interdites (façade, titre, bouton, horloge) + jamais côté façade dans le monde.
       const rect = Souvenirs.rectangleEcran(base, e.l, e.h, camera, droite, haut);
       const dansCadre = rect.x0 > -1.05 && rect.x1 < 1.05 && rect.y0 > -1.05 && rect.y1 < 1.05;
-      let autorise = rect.derriere || !dansCadre ? 0 : 1 - THREE.MathUtils.smoothstep(base.z, -this.taille.z * 0.1, this.taille.z * 0.5);
+      // Peut passer devant ou derrière les nuages ; jamais derrière la caméra ni collé à elle.
+      const proche = THREE.MathUtils.smoothstep(camera.position.distanceTo(base), this.rayonMusee * 0.8, this.rayonMusee * 1.4);
+      let autorise = rect.derriere || !dansCadre ? 0 : proche;
       e.cible = autorise * facteurAutorise(rect, zones);
       e.base = e.base ?? new THREE.Vector3();
       e.base.copy(base);
@@ -355,8 +359,8 @@ export class Souvenirs {
 
       const u = e.uniforms;
       u.uTime.value = temps;
-      u.uFlou.value = 0.5 + loin * 0.3;
-      u.uNettete.value = e.survol;
+      u.uFlou.value = 0.5 + loin * 0.3 - e.netteteCouche * 0.15;
+      u.uNettete.value = Math.max(e.survol, e.netteteCouche * 0.5);
       u.uOpacite.value = e.visibilite * THREE.MathUtils.lerp(OPACITE_BASE * (1 - loin * 0.45), 1, e.survol);
     }
 

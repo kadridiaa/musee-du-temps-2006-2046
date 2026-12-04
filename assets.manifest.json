@@ -13,6 +13,16 @@
       "note": "Déjà dans le dépôt : public/assets/models/musee/musee.glb (compressé meshopt + webp 1024 depuis l'original de 51 Mo)"
     },
     {
+      "id": "main-sculpture",
+      "type": "manual",
+      "section": "1-musee",
+      "page": "https://sketchfab.com/3d-models/hand-sculpture-2f36b2523f654144bff4f39ba9e0a81c",
+      "name": "Hand Sculpture",
+      "author": "re1monsen (https://sketchfab.com/re1monsen)",
+      "license": "CC-BY-4.0",
+      "note": "Déjà dans le dépôt : public/assets/models/main/main.glb (compressé meshopt + webp 1024 depuis hand-arm.glb, 6,2 Mo)"
+    },
+    {
       "id": "gardien-robot",
       "type": "github",
       "section": "5-gardien",

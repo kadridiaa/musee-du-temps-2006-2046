@@ -35,7 +35,7 @@ const fragmentShader = /* glsl */ `
     float d = length(gl_PointCoord - 0.5);
     float a = smoothstep(0.5, 0.0, d);
     vec3 couleur = mix(uOr, uCyan, smoothstep(0.15, 0.85, vH));
-    gl_FragColor = vec4(couleur * 1.8, a * a * vAlpha);
+    gl_FragColor = vec4(couleur * 1.3, a * a * vAlpha * 0.8);
   }
 `;
 

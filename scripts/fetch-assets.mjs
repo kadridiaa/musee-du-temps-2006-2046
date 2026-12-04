@@ -125,8 +125,16 @@ if (manual.length) {
   for (const a of manual) console.log(`  - ${a.id}: ${a.download ?? a.page}${a.note ? '  → ' + a.note : ''}`);
 }
 
+// Photos des souvenirs (Wikimedia Commons), lues dans src/data/souvenirs.js.
+const { SOUVENIRS } = await import('../src/data/souvenirs.js');
+const photos = SOUVENIRS.filter(s => s.credit);
+
 const lines = ['# Crédits des assets 3D', '', '| Titre | Auteur | Licence | Lien |', '|---|---|---|---|',
   ...credits.map(c => `| ${c.title} | ${c.author} | ${c.license} | ${c.link} |`), '',
-  'Les assets CC0 ne demandent pas de crédit, on les liste quand même par politesse.'];
+  'Les assets CC0 ne demandent pas de crédit, on les liste quand même par politesse.', '',
+  '## Photos des souvenirs (Wikimedia Commons)', '',
+  'Images réduites à 512 px et légèrement teintées sépia dans le musée.', '',
+  '| Souvenir | Fichier | Auteur | Licence | Source |', '|---|---|---|---|---|',
+  ...photos.map(s => `| ${s.annee} · ${s.titre} | public/assets/souvenirs/${s.fichier} | ${s.credit.auteur} | ${s.credit.licence} | ${s.credit.lien} |`)];
 await writeFile(join(ROOT, 'CREDITS.md'), lines.join('\n'));
 console.log('\nCREDITS.md généré.');

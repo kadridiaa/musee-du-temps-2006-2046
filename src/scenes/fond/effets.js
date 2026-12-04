@@ -22,7 +22,7 @@ export function creerEffets(renderer, scene, camera, { opaques, caches, ciel, gl
   const passeBloom = new EffectComposer(renderer);
   passeBloom.renderToScreen = false;
   passeBloom.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(largeur / 2, hauteur / 2), 0.5, 0.4, 0);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(largeur / 2, hauteur / 2), 0.25, 0.4, 0.55); // léger, seuil haut
   passeBloom.addPass(bloom);
 
   const melange = new ShaderPass(

@@ -5,6 +5,9 @@ import { creerCiel, COULEUR_BROUILLARD } from './fond/ciel.js';
 import { creerAstrolabe } from './fond/astrolabe.js';
 import { creerParticules } from './fond/particules.js';
 import { creerEffets } from './fond/effets.js';
+import { Souvenirs } from './fond/Souvenirs.js';
+import { creerComete } from './fond/comete.js';
+import { creerCalendrier } from './fond/calendrier.js';
 
 const URL_MUSEE = '/assets/models/musee/musee.glb';
 const URL_HDRI = '/assets/hdri/qwantani_dusk_2_puresky_1k.hdr';
@@ -120,21 +123,41 @@ export class AccueilScene {
     this.ciel = creerCiel({ rayon: 300 });
     this.scene.add(this.ciel.mesh);
 
-    this.astrolabe = creerAstrolabe({ rayon: r * 0.98, vitesse: this.vitesse });
-    this.astrolabe.groupe.position.copy(this.horloge.racine.position).add(new THREE.Vector3(0, 0, -r * 0.5));
+    // Un seul anneau doré fin, juste derrière l'horloge.
+    this.astrolabe = creerAstrolabe({ rayon: r * 0.7, vitesse: this.vitesse });
+    this.astrolabe.groupe.position.copy(this.horloge.racine.position).add(new THREE.Vector3(0, 0, -r * 0.1));
     this.scene.add(this.astrolabe.groupe);
 
     const mobile = matchMedia('(pointer: coarse)').matches || innerWidth < 768;
+    const reduit = this.ctx.reduireMouvement;
     this.particules = creerParticules({
-      nombre: mobile ? 250 : 600,
+      nombre: mobile ? 120 : 300,
       rayon: r * 1.4,
       hauteur: this.taille.y * 3,
       taille: r * 0.015,
     });
     this.scene.add(this.particules.points);
 
+    // Souvenirs flottants (12 cartes max sur mobile ; ni glitch ni dissolution en mouvement réduit).
+    this.souvenirs = new Souvenirs({ rayon: r, taille: this.taille, mobile, vitesse: this.vitesse, effetsActifs: !reduit });
+    this.scene.add(this.souvenirs.groupe);
+    // Les cartes ne masquent jamais l'horloge (point d'entrée de l'enquête).
+    this.souvenirs.zonesExclues.push({ centre: this.astrolabe.groupe.position.clone(), rayon: r * 0.75 });
+
+    // Actions rares dans l'air : comète (pas en mouvement réduit), pages de calendrier (pas sur mobile).
+    this.comete = reduit ? null : creerComete();
+    if (this.comete) this.scene.add(this.comete.groupe);
+    this.calendrier = mobile ? null : creerCalendrier({ taille: this.taille, vitesse: this.vitesse });
+    if (this.calendrier) this.scene.add(this.calendrier.groupe);
+
     this.effets = creerEffets(this.ctx.renderer, this.scene, this.camera, {
-      opaques: [this.musee, this.horloge.racine, ...this.astrolabe.opaques],
+      opaques: [
+        this.musee,
+        this.horloge.racine,
+        ...this.astrolabe.opaques,
+        this.souvenirs.cartesGroupe,
+        ...(this.calendrier ? [this.calendrier.groupe] : []),
+      ],
       caches: [this.sol, this.ombreContact],
       ciel: this.ciel,
       glitchActif: !this.ctx.reduireMouvement,
@@ -181,7 +204,7 @@ export class AccueilScene {
     const r = this.sphere.radius;
     this.horloge = creerHorloge(gltf, {
       diametre: r * 1.2,
-      position: new THREE.Vector3(0, this.taille.y * 0.9, -r * 4.5),
+      position: new THREE.Vector3(0, this.taille.y * 0.95, -r * 4.5), // au-dessus du toit, sans toucher le haut de l'écran
     });
     this.horloge.racine.traverse((o) => {
       if (!o.isMesh) return;
@@ -251,6 +274,7 @@ export class AccueilScene {
 
   quitter() {
     this.controles.enabled = false;
+    this.souvenirs.masquerEtiquette();
   }
 
   /** Plongée vers l'entrée du musée, puis passage au hall. */
@@ -268,6 +292,9 @@ export class AccueilScene {
     this.ciel.update(this.temps, this.camera);
     this.astrolabe.update(dt);
     this.particules.update(this.temps);
+    this.souvenirs.update(dt, this.temps, this.camera);
+    this.comete?.update(dt, this.camera);
+    this.calendrier?.update(dt, this.temps);
     this.effets.update(dt);
 
     if (this.entree) {
@@ -287,11 +314,14 @@ export class AccueilScene {
 
   // Test sur la boîte englobante : le modèle a ~350k triangles, trop pour un raycast à chaque mouvement.
   survol(raycaster) {
+    if (this.entree) return false;
+    if (this.souvenirs.survol(raycaster)) return true;
     return raycaster.ray.intersectsBox(this.boite);
   }
 
   clic(raycaster) {
-    if (this.survol(raycaster)) this.entrerDansLeMusee();
+    if (this.souvenirs.survol(raycaster)) return; // un clic sur un souvenir n'ouvre pas le musée
+    if (raycaster.ray.intersectsBox(this.boite)) this.entrerDansLeMusee();
   }
 
   /** Outil de développement : regarde le musée depuis un angle donné (en degrés). */

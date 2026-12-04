@@ -40,3 +40,17 @@
 | Time Loop | Mr. The Savage (mrthesavage) | CC-BY 4.0 | https://sketchfab.com/3d-models/time-loop-e978eff70cbe41838909061972f31377 |
 
 Les assets CC0 ne demandent pas de crédit, on les liste quand même par politesse.
+
+## Photos des souvenirs (Wikimedia Commons)
+
+Images réduites à 512 px et légèrement teintées sépia dans le musée.
+
+| Souvenir | Fichier | Auteur | Licence | Source |
+|---|---|---|---|---|
+| 2008 · Nobel de médecine : Barré-Sinoussi & Montagnier (VIH) | public/assets/souvenirs/2008.webp | C. Goldsmith, P. Feorino, E. L. Palmer, W. R. McManus (CDC) | Domaine public | https://commons.wikimedia.org/wiki/File:HIV-budding-Color_cropped.jpg |
+| 2010 · Première greffe totale du visage (Pr Lantieri) | public/assets/souvenirs/2010.webp | Plastitoc | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Lantieri.jpg |
+| 2013 · Premier cœur artificiel Carmat | public/assets/souvenirs/2013.webp | Arthur Crbz | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Coeur_artificiel,_Carmat_-_Grande_Exposition_du_Fabriqu%C3%A9_en_France,_Palais_de_l%27%C3%89lys%C3%A9e,_19_janvier_2020_(cropped).jpg |
+| 2014 · Philae se pose sur la comète 67P (Rosetta) | public/assets/souvenirs/2014.webp | DLR | CC BY 3.0 DE | https://commons.wikimedia.org/wiki/File:Philae_over_a_comet_(crop).jpg |
+| 2019 · Yann LeCun reçoit le prix Turing | public/assets/souvenirs/2019-lecun.webp | Jérémy Barande | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Yann_LeCun_-_2018_(cropped).jpg |
+| 2020 · Nobel de chimie : Charpentier & Doudna (CRISPR) | public/assets/souvenirs/2020.webp | Bianca Fioretti (Hallbauer & Fioretti) ; Duncan.Hull et The Royal Society | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Emmanuelle_Charpentier_and_Jennifer_Doudna.jpg |
+| 2025 · Sommet pour l'action sur l'IA à Paris | public/assets/souvenirs/2025.webp | Dati Bendo / European Union, 2025 / EC - Audiovisual Service | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:Jean-No%C3%ABl_Barrot,_Ursula_von_der_Leyen_%26_Clara_Chappaz_-_AI_Action_Summit,_2025.jpg |

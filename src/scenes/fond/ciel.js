@@ -1,14 +1,15 @@
 import * as THREE from 'three';
 
-// Couleurs du ciel « passé → futur » : crépuscule ambré en bas, nuit étoilée en haut.
+// Ciel sombre et calme : bleu nuit en haut, violet foncé au milieu,
+// un simple lisere ambre sombre derrière le parvis.
 export const COULEURS_CIEL = {
-  bas: new THREE.Color('#c9826b'),
-  horizon: new THREE.Color('#e8b86a'),
-  milieu: new THREE.Color('#7b6aa8'),
-  haut: new THREE.Color('#0b1030'),
+  bas: new THREE.Color('#1a1428'),
+  horizon: new THREE.Color('#7a4a3a'),
+  milieu: new THREE.Color('#2a1f4a'),
+  haut: new THREE.Color('#070a1f'),
 };
-/** Couleur du ciel juste sous l'horizon : sert aussi au brouillard. */
-export const COULEUR_BROUILLARD = COULEURS_CIEL.bas.clone().lerp(COULEURS_CIEL.horizon, 0.45);
+/** Couleur du ciel derrière le bord du parvis : sert aussi au brouillard. */
+export const COULEUR_BROUILLARD = COULEURS_CIEL.bas.clone().lerp(COULEURS_CIEL.horizon, 0.35);
 
 const vertexShader = /* glsl */ `
   varying vec3 vDir;
@@ -56,22 +57,25 @@ const fragmentShader = /* glsl */ `
   }
 
   // y = -1 en bas de l'écran, +1 en haut : passé (ambre) en bas, futur (nuit) en haut.
+  // y = -1 en bas de l'écran, +1 en haut. Nuit calme, avec un simple lisere ambre
+  // sombre derrière le parvis (vers y = -0.35).
   vec3 degrade(float y) {
-    vec3 c = mix(uBas, uHorizon, smoothstep(-1.0, -0.35, y));
-    c = mix(c, uMilieu, smoothstep(-0.3, 0.25, y));
-    return mix(c, uHaut, smoothstep(0.15, 0.85, y));
+    vec3 c = mix(uBas, uMilieu, smoothstep(-1.0, 0.1, y));
+    c = mix(c, uHaut, smoothstep(0.05, 0.85, y));
+    float lisere = exp(-pow((y + 0.35) / 0.13, 2.0));
+    return mix(c, uHorizon, lisere * 0.75);
   }
 
   float etoiles(vec3 d) {
     vec3 p = d * 180.0 + vec3(uSaut, 0.0);
     vec3 cellule = floor(p);
     float h = hash13(cellule);
-    if (h < 0.965) return 0.0;
+    if (h < 0.988) return 0.0; // 3 fois moins d'étoiles
     vec3 decalage = vec3(hash13(cellule + 1.7), hash13(cellule + 3.1), hash13(cellule + 5.3)) - 0.5;
     float dist = length(fract(p) - 0.5 - decalage * 0.6);
-    float eclat = smoothstep(0.2, 0.0, dist);
-    float scintille = 0.6 + 0.4 * sin(uTime * (1.0 + h * 3.0) + h * 40.0);
-    return eclat * scintille * (0.5 + (h - 0.965) / 0.035 * 1.5);
+    float eclat = smoothstep(0.12, 0.0, dist); // plus petites
+    float scintille = 0.8 + 0.2 * sin(uTime * (1.0 + h * 3.0) + h * 40.0);
+    return eclat * scintille * (0.5 + (h - 0.988) / 0.012);
   }
 
   void main() {
@@ -79,7 +83,7 @@ const fragmentShader = /* glsl */ `
     // Hauteur relative à la vue : le dégradé reste cadré quelle que soit l'inclinaison de la caméra.
     float y = clamp((d.y - uVueY) / uDemiFov, -1.5, 1.5);
     float masque = smoothstep(0.0, 0.4, y); // étoiles seulement dans la moitié haute
-    vec3 lumiereEtoiles = vec3(1.0, 0.95, 0.85) * etoiles(d) * masque * 2.5;
+    vec3 lumiereEtoiles = vec3(1.0, 0.95, 0.85) * etoiles(d) * masque * 1.6;
     if (uBloom > 0.5) {
       gl_FragColor = vec4(lumiereEtoiles, 1.0);
       return;
@@ -88,7 +92,7 @@ const fragmentShader = /* glsl */ `
     // Nuages très légers qui dérivent dans la partie basse.
     float n = fbm(d * 3.0 + vec3(uTime * 0.004, 0.0, uTime * 0.002));
     float bande = smoothstep(-0.9, -0.5, y) * (1.0 - smoothstep(-0.2, 0.15, y));
-    c = mix(c, vec3(1.0, 0.86, 0.78), smoothstep(0.5, 0.8, n) * bande * 0.35);
+    c = mix(c, vec3(0.45, 0.36, 0.5), smoothstep(0.5, 0.8, n) * bande * 0.25);
     gl_FragColor = vec4(c + lumiereEtoiles, 1.0);
   }
 `;

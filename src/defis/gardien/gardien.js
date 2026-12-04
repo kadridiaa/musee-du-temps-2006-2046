@@ -5,6 +5,10 @@
 // JavaScript pur, aucune dépendance, aucun accès à internet (sauf l'option IA, désactivée).
 
 import QuikChat from './lib/quikchat/quikchat.esm.min.js'; // QuikChat (BSD-2-Clause), copié en local
+// Styles importés statiquement : Vite les intègre au build (un chemin calculé à l'exécution
+// avec new URL(variable, import.meta.url) n'est pas copié dans dist/ → 404 en ligne).
+import './lib/quikchat/quikchat.css'; // d'abord le thème de QuikChat
+import './gardien.css'; // puis notre style par-dessus
 import { CONTENU, PIEGES, SUJETS_GRAVES } from './contenu.js';
 import { analyserReponse, choisirPique, creerEtatPiques, fauxSouvenir, detecterProvocation, reactionProvocation, calculerVerdict, trancher, extraitDe, INDICES } from './detection.js';
 import { CHAMPS, chercherChamp, reponseChamp, messageInconnu, messageGrave } from './guide.js';
@@ -77,15 +81,7 @@ export const reinitialiserVisiteur = () => sessionStorage.removeItem(CLE_HUMAIN)
 // Outils
 // ------------------------------------------------------------------
 function chargerStyle() {
-  // D'abord le thème de QuikChat, puis notre style par-dessus
-  for (const [id, fichier] of [['quikchat-css', './lib/quikchat/quikchat.css'], ['gardien-css', './gardien.css']]) {
-    if (document.getElementById(id)) continue;
-    const lien = document.createElement('link');
-    lien.id = id;
-    lien.rel = 'stylesheet';
-    lien.href = new URL(fichier, import.meta.url).href;
-    document.head.appendChild(lien);
-  }
+  // Les styles sont importés en haut du fichier (voir les imports CSS).
 }
 
 function el(tag, classe, texte) {

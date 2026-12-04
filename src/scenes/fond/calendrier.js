@@ -1,8 +1,9 @@
 import * as THREE from 'three';
+import { facteurAutorise } from './zones.js';
 
 const MOIS = ['JANV.', 'FÉVR.', 'MARS', 'AVRIL', 'MAI', 'JUIN', 'JUIL.', 'AOÛT', 'SEPT.', 'OCT.', 'NOV.', 'DÉC.'];
 const NB_TEXTURES = 8;
-const MAX_PAGES = 4;
+const MAX_PAGES = 2;
 const alea = (min, max) => min + Math.random() * (max - min);
 
 /** Petite page de calendrier papier avec une date entre 2006 et 2046. */
@@ -29,7 +30,10 @@ function texturePage() {
   return t;
 }
 
-/** Quelques pages de calendrier s'envolent lentement du parvis et disparaissent en haut. */
+/**
+ * Quelques pages de calendrier s'envolent lentement depuis les bords du parvis et disparaissent
+ * en haut. Elles s'effacent dans les zones interdites (façade, titre, bouton, horloge).
+ */
 export function creerCalendrier({ taille, vitesse }) {
   const groupe = new THREE.Group();
   const geo = new THREE.PlaneGeometry(1, 150 / 128);
@@ -37,7 +41,7 @@ export function creerCalendrier({ taille, vitesse }) {
   const echelle = taille.x * 0.03;
   const hauteurMax = taille.y * 2.6;
   const pages = [];
-  let attente = alea(1, 3);
+  let attente = alea(3, 6);
 
   function lancer() {
     const mat = new THREE.MeshBasicMaterial({
@@ -50,28 +54,35 @@ export function creerCalendrier({ taille, vitesse }) {
     });
     const mesh = new THREE.Mesh(geo, mat);
     mesh.scale.setScalar(echelle);
-    // Départ sur le parvis, devant la façade, sur les côtés de l'escalier.
+    // Départ au bord du parvis, sur les côtés (jamais devant la façade).
     const cote = Math.random() < 0.5 ? -1 : 1;
-    mesh.position.set(cote * alea(taille.x * 0.15, taille.x * 0.45), 0.2, alea(taille.z * 0.3, taille.z * 0.48));
+    mesh.position.set(cote * alea(taille.x * 0.56, taille.x * 0.7), 0.2, alea(taille.z * 0.05, taille.z * 0.4));
     groupe.add(mesh);
-    pages.push({ mesh, graine: Math.random() * 10, montee: hauteurMax / alea(16, 24) });
+    pages.push({ mesh, graine: Math.random() * 10, montee: hauteurMax / alea(16, 24), autorise: 0 });
   }
 
   return {
     groupe,
-    update(dt, temps) {
+    update(dt, temps, camera, zones) {
+      const c = new THREE.Vector3();
       attente -= dt * vitesse;
       if (attente <= 0 && pages.length < MAX_PAGES) {
         lancer();
-        attente = alea(4, 7);
+        attente = alea(8, 12);
       }
       for (let i = pages.length - 1; i >= 0; i--) {
-        const { mesh, graine, montee } = pages[i];
+        const page = pages[i];
+        const { mesh, graine, montee } = page;
         mesh.position.y += montee * dt * vitesse;
         mesh.position.x += Math.sin(temps * 0.6 + graine) * dt * vitesse * 0.4;
         mesh.rotation.set(Math.sin(temps * 1.3 + graine) * 0.6, temps * 0.5 + graine, Math.sin(temps * 0.9 + graine) * 0.4);
         const h = mesh.position.y / hauteurMax;
-        mesh.material.opacity = Math.min(1, h * 8) * (1 - THREE.MathUtils.smoothstep(h, 0.6, 1)) * 0.9;
+        c.copy(mesh.position).project(camera);
+        const rayon = (echelle / camera.position.distanceTo(mesh.position)) * 1.5;
+        const rect = { x0: c.x - rayon, x1: c.x + rayon, y0: c.y - rayon, y1: c.y + rayon };
+        page.autorise = THREE.MathUtils.damp(page.autorise, facteurAutorise(rect, zones, 0.05), 5, dt);
+        mesh.material.opacity = Math.min(1, h * 8) * (1 - THREE.MathUtils.smoothstep(h, 0.6, 1)) * 0.9 * page.autorise;
+        mesh.visible = mesh.material.opacity > 0.01;
         if (h >= 1) {
           groupe.remove(mesh);
           mesh.material.dispose();

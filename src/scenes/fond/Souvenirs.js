@@ -1,37 +1,19 @@
 import * as THREE from 'three';
 import disponibles from 'virtual:souvenirs-disponibles';
-import { SOUVENIRS, selectionMobile } from '../../data/souvenirs.js';
+import { SOUVENIRS } from '../../data/souvenirs.js';
+import { facteurAutorise } from './zones.js';
 
 const IMAGES = new Set(disponibles);
-const L = 400; // texture de carte : 400 × 480 (≤ 512 px)
-const H = 480;
 const TOUR = Math.PI * 2;
+const alea = (min, max) => min + Math.random() * (max - min);
+const OPACITE_BASE = 0.85;
 
-// ───────────────────────── Textures des cartes (canvas) ─────────────────────────
+// ───────────────────────── Images générées (souvenirs sans photo) ─────────────────────────
 
-function ecrireTexte(ctx, texte, x, y, largeurMax, hauteurLigne, lignesMax) {
-  const mots = texte.split(' ');
-  const lignes = [];
-  let ligne = '';
-  for (const mot of mots) {
-    const essai = ligne ? `${ligne} ${mot}` : mot;
-    if (ctx.measureText(essai).width > largeurMax && ligne) {
-      lignes.push(ligne);
-      ligne = mot;
-    } else ligne = essai;
-  }
-  lignes.push(ligne);
-  if (lignes.length > lignesMax) {
-    lignes.length = lignesMax;
-    lignes[lignesMax - 1] += '…';
-  }
-  lignes.forEach((l, i) => ctx.fillText(l, x, y + i * hauteurLigne, largeurMax));
-}
-
-/** Pictogramme monochrome (emoji recoloré) pour les cartes générées. */
+/** Pictogramme monochrome (emoji recoloré). */
 function dessinerIcone(ctx, icone, x, y, taille, couleur) {
   const c = document.createElement('canvas');
-  c.width = c.height = taille * 1.4;
+  c.width = c.height = Math.ceil(taille * 1.4);
   const g = c.getContext('2d');
   g.font = `${taille}px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif`;
   g.textAlign = 'center';
@@ -43,92 +25,36 @@ function dessinerIcone(ctx, icone, x, y, taille, couleur) {
   ctx.drawImage(c, x - c.width / 2, y - c.height / 2);
 }
 
-const ZONE_PHOTO = { x: 24, y: 24, l: L - 48, h: 318 };
-
-/** Polaroid papier crème, photo légèrement sépia (ou pictogramme si l'image manque). */
-function carteReelle(s, image) {
+/** Image de rêve générée : halo de couleur + pictogramme, sans texte (le masque flou fait le reste). */
+function imageGeneree(s) {
   const c = document.createElement('canvas');
-  c.width = L;
-  c.height = H;
+  c.width = 512;
+  c.height = 384;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#f3ead6';
-  ctx.fillRect(0, 0, L, H);
-  const { x, y, l, h } = ZONE_PHOTO;
-  if (image) {
-    // recadrage « cover » dans la zone photo
-    const k = Math.max(l / image.width, h / image.height);
-    const sl = l / k;
-    const sh = h / k;
-    ctx.filter = 'sepia(0.35) contrast(1.05) saturate(0.9)';
-    ctx.drawImage(image, (image.width - sl) / 2, (image.height - sh) / 2, sl, sh, x, y, l, h);
-    ctx.filter = 'none';
-  } else {
-    const g = ctx.createLinearGradient(0, y, 0, y + h);
-    g.addColorStop(0, '#d9c7a3');
-    g.addColorStop(1, '#b89c72');
-    ctx.fillStyle = g;
-    ctx.fillRect(x, y, l, h);
-    dessinerIcone(ctx, s.icone, L / 2, y + h / 2, 120, '#6b4f2e');
-  }
-  ctx.strokeStyle = 'rgba(60,40,20,0.25)';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(x, y, l, h);
-  ctx.fillStyle = '#3b2a1a';
-  ctx.textAlign = 'center';
-  ctx.font = 'italic 600 46px Georgia, serif';
-  ctx.fillText(String(s.annee), L / 2, 398);
-  ctx.font = '19px Georgia, serif';
-  ecrireTexte(ctx, s.titre, L / 2, 430, L - 50, 22, 2);
-  return c;
-}
-
-/** Carte holographique cyan : fond sombre translucide, grille, pictogramme, année. */
-function carteImaginee(s) {
-  const c = document.createElement('canvas');
-  c.width = L;
-  c.height = H;
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = 'rgba(8, 28, 48, 0.72)';
-  ctx.fillRect(0, 0, L, H);
-  const { x, y, l, h } = ZONE_PHOTO;
-  const g = ctx.createLinearGradient(0, y, 0, y + h);
-  g.addColorStop(0, 'rgba(40, 200, 255, 0.28)');
-  g.addColorStop(1, 'rgba(120, 80, 255, 0.18)');
+  const [centre, bord, icone] = s.reel ? ['#d9b98a', '#5a3d26', '#4a321c'] : ['#3fb6e0', '#0a1a3a', '#d8fbff'];
+  const g = ctx.createRadialGradient(256, 192, 10, 256, 192, 300);
+  g.addColorStop(0, centre);
+  g.addColorStop(1, bord);
   ctx.fillStyle = g;
-  ctx.fillRect(x, y, l, h);
-  ctx.strokeStyle = 'rgba(120, 230, 255, 0.18)';
-  ctx.lineWidth = 1;
-  for (let i = 1; i < 8; i++) {
+  ctx.fillRect(0, 0, 512, 384);
+  // quelques rayons lumineux
+  ctx.globalAlpha = 0.12;
+  ctx.fillStyle = s.reel ? '#fff3dc' : '#bff6ff';
+  for (let i = 0; i < 7; i++) {
     ctx.beginPath();
-    ctx.moveTo(x + (l * i) / 8, y);
-    ctx.lineTo(x + (l * i) / 8, y + h);
-    ctx.moveTo(x, y + (h * i) / 8);
-    ctx.lineTo(x + l, y + (h * i) / 8);
-    ctx.stroke();
+    ctx.moveTo(256, 192);
+    const a = (i / 7) * TOUR + s.annee;
+    ctx.arc(256, 192, 320, a, a + 0.18);
+    ctx.fill();
   }
-  dessinerIcone(ctx, s.icone, L / 2, y + h / 2, 130, '#8ff1ff');
-  ctx.strokeStyle = '#5fe8ff';
-  ctx.lineWidth = 6;
-  ctx.strokeRect(5, 5, L - 10, H - 10);
-  ctx.lineWidth = 2;
-  ctx.strokeRect(x, y, l, h);
-  ctx.fillStyle = '#bff6ff';
-  ctx.textAlign = 'center';
-  ctx.font = '600 46px "Segoe UI", system-ui, sans-serif';
-  ctx.fillText(String(s.annee), L / 2, 398);
-  ctx.font = '18px "Segoe UI", system-ui, sans-serif';
-  ecrireTexte(ctx, s.titre, L / 2, 430, L - 50, 22, 2);
-  return c;
-}
-
-function versTexture(canvas) {
-  const t = new THREE.CanvasTexture(canvas);
+  ctx.globalAlpha = 1;
+  dessinerIcone(ctx, s.icone, 256, 192, 170, icone);
+  const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
   return t;
 }
 
-// ───────────────────────── Shader des cartes ─────────────────────────
+// ───────────────────────── Shader « souvenir de rêve » ─────────────────────────
 
 const vertexShader = /* glsl */ `
   varying vec2 vUv;
@@ -141,10 +67,13 @@ const vertexShader = /* glsl */ `
 const fragmentShader = /* glsl */ `
   uniform sampler2D uMap;
   uniform float uTime;
-  uniform float uHolo;       // 1 = carte imaginée (hologramme)
-  uniform float uGlitch;     // décalage RVB local
-  uniform float uDissolution; // 0 = entière, > 1 = disparue
+  uniform float uGraine;
+  uniform float uHolo;        // 1 = souvenir imaginé
+  uniform float uGlitch;      // décalage RVB local
+  uniform float uDissolution; // 0 = entier, > 1 = disparu
   uniform float uOpacite;
+  uniform float uFlou;        // largeur du bord flou (grandit avec la distance)
+  uniform float uNettete;     // 1 au survol : net et opaque
   varying vec2 vUv;
 
   float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -153,43 +82,75 @@ const fragmentShader = /* glsl */ `
     f = f * f * (3.0 - 2.0 * f);
     return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
   }
+  float fbm(vec2 p) {
+    float v = 0.0, a = 0.5;
+    for (int i = 0; i < 4; i++) { v += a * bruit(p); p = p * 2.03 + 17.0; a *= 0.5; }
+    return v;
+  }
 
   void main() {
+    // Masque ovale au contour irrégulier qui ondule comme de la fumée.
+    vec2 p = vUv * 2.0 - 1.0;
+    float fumee = fbm(p * 2.2 + vec2(uTime * 0.05, uTime * 0.035) + uGraine) - 0.5;
+    float d = length(p) + fumee * mix(0.35, 0.12, uNettete);
+    float flou = mix(uFlou, 0.18, uNettete);
+    float masque = 1.0 - smoothstep(1.0 - flou, 1.0, d);
+    if (masque <= 0.001) discard;
+
     vec4 c = texture2D(uMap, vUv);
-    if (uGlitch > 0.0) {
+    if (uGlitch != 0.0) {
       c.r = texture2D(uMap, vUv + vec2(uGlitch, 0.0)).r;
       c.b = texture2D(uMap, vUv - vec2(uGlitch, 0.0)).b;
     }
+    float gris = dot(c.rgb, vec3(0.299, 0.587, 0.114));
+    float teinte = 1.0 - uNettete * 0.5;
+    float alpha = masque;
     if (uHolo > 0.5) {
-      float lignes = 0.82 + 0.18 * sin(vUv.y * 260.0 - uTime * 4.0);      // lignes de balayage
-      float bande = smoothstep(0.06, 0.0, abs(fract(vUv.y - uTime * 0.12) - 0.5)); // bande qui défile
-      c.rgb = c.rgb * lignes + vec3(0.25, 0.85, 1.0) * bande * 0.35;
-      c.a *= 0.85;
+      // Imaginé : bleu-cyan, lignes de balayage très légères, petit scintillement, plus transparent.
+      c.rgb = mix(c.rgb, gris * vec3(0.55, 0.92, 1.2), 0.6 * teinte);
+      c.rgb *= 0.94 + 0.06 * sin(vUv.y * 320.0 - uTime * 3.0);
+      c.rgb *= 0.95 + 0.05 * sin(uTime * 11.0 + uGraine * 7.0);
+      alpha *= mix(0.78, 1.0, uNettete);
+    } else {
+      // Réel : sépia chaud + grain de film.
+      c.rgb = mix(c.rgb, gris * vec3(1.08, 0.93, 0.74), 0.45 * teinte);
+      c.rgb += (hash(vUv * 900.0 + fract(uTime * 7.0)) - 0.5) * 0.07 * teinte;
     }
-    // Dissolution : bruit + bord orange incandescent.
+    // Vignettage doux vers l'intérieur.
+    c.rgb *= mix(0.72, 1.0, 1.0 - smoothstep(0.25, 1.0, d));
+
+    // Dissolution (souvenirs imaginés), à l'intérieur du masque flou.
     float n = bruit(vUv * 9.0) * 0.7 + bruit(vUv * 23.0) * 0.3;
     if (n < uDissolution - 0.02) discard;
     float bord = (1.0 - smoothstep(uDissolution - 0.02, uDissolution + 0.06, n)) * step(0.001, uDissolution);
     c.rgb = mix(c.rgb, vec3(1.0, 0.45, 0.1) * 1.6, bord);
-    c.a = max(c.a, bord) * uOpacite;
-    gl_FragColor = c;
+
+    gl_FragColor = vec4(c.rgb, max(alpha, bord * masque) * uOpacite);
   }
 `;
 
-// ───────────────────────── Orbites ─────────────────────────
+// ───────────────────────── Orbites et emplacements ─────────────────────────
 
-// rayon et hauteur relatifs au rayon englobant / à la hauteur du musée ; période en secondes.
+// Larges et lentes, centrées derrière le musée, à trois profondeurs (proche, moyenne, lointaine).
+// rayon × rayon englobant, hauteur × hauteur du musée, recul × profondeur du musée.
+// Réglées pour qu'une image passe ~40 % de son tour dans le ciel libre (hors zones interdites).
 const ORBITES = [
-  { rayon: 1.2, hauteur: 0.9, inclinaison: new THREE.Euler(0.2, 0, 0.12), periode: 80, sens: 1 },
-  { rayon: 1.55, hauteur: 1.6, inclinaison: new THREE.Euler(-0.16, 0, -0.2), periode: 105, sens: -1 },
-  { rayon: 1.95, hauteur: 2.4, inclinaison: new THREE.Euler(0.28, 0, -0.08), periode: 130, sens: 1 },
+  { rayon: 1.3, hauteur: 1.8, recul: 1.0, inclinaison: new THREE.Euler(0.08, 0, 0.05), periode: 220, sens: 1 },
+  { rayon: 1.6, hauteur: 1.5, recul: 1.5, inclinaison: new THREE.Euler(-0.06, 0, -0.08), periode: 290, sens: -1 },
+  { rayon: 1.9, hauteur: 2.1, recul: 2.0, inclinaison: new THREE.Euler(0.1, 0, -0.04), periode: 370, sens: 1 },
 ];
-
-const alea = (min, max) => min + Math.random() * (max - min);
+// Écran étroit (téléphone) : orbites plus serrées pour rester dans le cadre.
+const ORBITES_MOBILE = [
+  { ...ORBITES[0], rayon: 0.95, recul: 1.0 },
+  { ...ORBITES[1], rayon: 1.05, recul: 1.5 },
+  { ...ORBITES[2], rayon: 1.15, recul: 2.0, hauteur: 2.4 },
+];
+const DUREE_FONDU = 2.5;
 
 /**
- * Souvenirs flottants : cartes polaroid (réel) ou hologrammes (imaginé) qui tournent
- * sur 3 orbites inclinées autour et derrière le musée, sans jamais passer devant la façade.
+ * Souvenirs flottants « comme dans un rêve » : grandes images aux bords flous qui se fondent
+ * dans le ciel. 9 emplacements (5 sur mobile) se partagent les 20 souvenirs à tour de rôle.
+ * Ils ne passent jamais devant la façade, le titre, le bouton ni l'horloge (fondu à l'écran).
  */
 export class Souvenirs {
   constructor({ rayon, taille, mobile, vitesse, effetsActifs }) {
@@ -199,79 +160,105 @@ export class Souvenirs {
     this.vitesse = vitesse;
     this.effetsActifs = effetsActifs;
     this.taille = taille;
-    // Les cartes s'effacent quand elles passent devant la façade (z > 0, côté caméra).
-    this.zFadeDebut = -taille.z * 0.08;
-    this.zFadeFin = taille.z * 0.28;
+    this.rayonMusee = rayon;
+    this.largeur = rayon * 0.34; // plus grande dimension d'une image : ≈ 1/5 de l'écran au premier plan
+    this.maxVisibles = mobile ? 5 : 10;
     this.survolee = null;
-    /** Zones à ne jamais masquer à l'écran (ex. l'horloge) : { centre: Vector3, rayon }. */
-    this.zonesExclues = [];
+    /** Zones interdites : fonctions (camera) → rectangle écran {x0, y0, x1, y1} en NDC. */
+    this.zonesInterdites = [];
 
-    const geometrie = new THREE.PlaneGeometry(1, H / L); // partagée par toutes les cartes
-    const liste = mobile ? selectionMobile(SOUVENIRS) : SOUVENIRS;
-    const parOrbite = ORBITES.map(() => []);
-    liste.forEach((s, i) => parOrbite[i % ORBITES.length].push(s));
+    this.textures = SOUVENIRS.map((s) => this.#texture(s));
+    this.file = SOUVENIRS.map((_, i) => i).sort(() => Math.random() - 0.5);
 
-    this.cartes = [];
-    parOrbite.forEach((souvenirs, o) => {
-      const orbite = ORBITES[o];
-      const q = new THREE.Quaternion().setFromEuler(orbite.inclinaison);
-      souvenirs.forEach((s, k) => {
-        const uniforms = {
-          uMap: { value: null },
-          uTime: { value: 0 },
-          uHolo: { value: s.reel ? 0 : 1 },
-          uGlitch: { value: 0 },
-          uDissolution: { value: 0 },
-          uOpacite: { value: 1 },
-        };
-        const mesh = new THREE.Mesh(
-          geometrie,
-          new THREE.ShaderMaterial({ uniforms, vertexShader, fragmentShader, transparent: true, depthWrite: false, side: THREE.DoubleSide }),
-        );
-        const echelle = rayon * 0.13;
-        mesh.scale.setScalar(echelle);
-        mesh.userData.carte = true;
-        this.cartesGroupe.add(mesh);
-        const carte = {
-          s, mesh, uniforms, q,
-          rayon: orbite.rayon * rayon,
-          hauteur: orbite.hauteur * taille.y,
-          omega: (orbite.sens * TOUR) / orbite.periode,
-          phase: (k / souvenirs.length) * TOUR + o * 0.9,
-          echelle,
-          zoom: 1,
-          visibilite: 1,
-        };
-        this.#chargerTexture(carte);
-        this.cartes.push(carte);
+    const geometrie = new THREE.PlaneGeometry(1, 1); // partagée ; l'échelle donne le ratio
+    // Plus d'emplacements que d'images visibles : chacun ne passe qu'une partie de son tour dans le ciel libre.
+    const orbites = mobile ? ORBITES_MOBILE : ORBITES;
+    const nbEmplacements = mobile ? 7 : 14;
+    const parOrbite = Math.ceil(nbEmplacements / orbites.length);
+    this.emplacements = [];
+    for (let i = 0; i < nbEmplacements; i++) {
+      const o = orbites[i % orbites.length];
+      const uniforms = {
+        uMap: { value: null },
+        uTime: { value: 0 },
+        uGraine: { value: Math.random() * 50 },
+        uHolo: { value: 0 },
+        uGlitch: { value: 0 },
+        uDissolution: { value: 0 },
+        uOpacite: { value: 0 },
+        uFlou: { value: 0.5 },
+        uNettete: { value: 0 },
+      };
+      const mesh = new THREE.Mesh(
+        geometrie,
+        new THREE.ShaderMaterial({ uniforms, vertexShader, fragmentShader, transparent: true, depthWrite: false, side: THREE.DoubleSide }),
+      );
+      mesh.visible = false;
+      this.cartesGroupe.add(mesh);
+      this.emplacements.push({
+        mesh,
+        uniforms,
+        q: new THREE.Quaternion().setFromEuler(o.inclinaison),
+        rayon: o.rayon * rayon,
+        hauteur: o.hauteur * taille.y,
+        recul: o.recul * taille.z,
+        omega: (o.sens * TOUR) / o.periode,
+        phase: (Math.floor(i / orbites.length) / parOrbite) * TOUR + (i % orbites.length) * 1.3,
+        souvenir: null,
+        presence: 0, // fondu d'apparition (rotation de la liste)
+        autorise: 0, // fondu des zones interdites
+        visibilite: 0,
+        restant: alea(4, 26), // décalage initial pour que les relèves ne soient pas simultanées
+        sortie: false,
+        survol: 0,
       });
-    });
+    }
+    for (const e of this.emplacements) this.#prendreSuivant(e);
 
     this.#preparerFil();
     this.#creerEtiquette();
     this.prochainGlitch = alea(6, 12);
-    this.prochainFil = alea(3, 6);
+    this.prochainFil = alea(4, 8);
     this.glitch = null;
     this.fil = null;
   }
 
-  #chargerTexture(carte) {
-    const { s, uniforms } = carte;
-    if (!s.reel) {
-      uniforms.uMap.value = versTexture(carteImaginee(s));
-      return;
+  /** Photo si elle existe dans public/assets/souvenirs/, sinon image générée. */
+  #texture(s) {
+    const entree = { texture: imageGeneree(s), ratio: 4 / 3 };
+    if (s.reel && IMAGES.has(s.fichier)) {
+      new THREE.TextureLoader().load(`/assets/souvenirs/${s.fichier}`, (t) => {
+        t.colorSpace = THREE.SRGBColorSpace;
+        t.anisotropy = 4;
+        entree.texture.dispose();
+        entree.texture = t;
+        entree.ratio = t.image.width / t.image.height;
+        for (const e of this.emplacements ?? []) if (e.souvenir === s) this.#appliquer(e);
+      });
     }
-    uniforms.uMap.value = versTexture(carteReelle(s, null));
-    if (!IMAGES.has(s.fichier)) return; // image à fournir : carte générée
-    const img = new Image();
-    img.onload = () => {
-      uniforms.uMap.value.dispose();
-      uniforms.uMap.value = versTexture(carteReelle(s, img));
-    };
-    img.src = `/assets/souvenirs/${s.fichier}`;
+    return entree;
   }
 
-  // Fil lumineux cyan entre deux souvenirs (réseau de neurones).
+  #appliquer(e) {
+    const { texture, ratio } = this.textures[SOUVENIRS.indexOf(e.souvenir)];
+    e.uniforms.uMap.value = texture;
+    e.uniforms.uHolo.value = e.souvenir.reel ? 0 : 1;
+    // Garde le ratio de la photo ; la plus grande dimension vaut this.largeur.
+    e.l = ratio >= 1 ? this.largeur : this.largeur * ratio;
+    e.h = ratio >= 1 ? this.largeur / ratio : this.largeur;
+  }
+
+  /** Rotation de la liste : l'emplacement prend le prochain souvenir et rend l'ancien. */
+  #prendreSuivant(e) {
+    if (e.souvenir) this.file.push(SOUVENIRS.indexOf(e.souvenir));
+    e.souvenir = SOUVENIRS[this.file.shift()];
+    e.uniforms.uDissolution.value = 0;
+    e.uniforms.uGlitch.value = 0;
+    e.sortie = false;
+    if (e.restant <= 0) e.restant = alea(18, 30);
+    this.#appliquer(e);
+  }
+
   #preparerFil() {
     const geo = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
     this.filMateriau = new THREE.LineBasicMaterial({
@@ -297,48 +284,80 @@ export class Souvenirs {
     this.etiquette = e;
   }
 
-  /** Éléments qui brillent (bloom). */
-  get lumineux() {
-    return [this.filLigne];
-  }
-
-  #position(carte, temps, cible) {
-    const a = carte.phase + carte.omega * temps;
-    cible.set(Math.cos(a) * carte.rayon, 0, Math.sin(a) * carte.rayon).applyQuaternion(carte.q);
-    cible.y += carte.hauteur + Math.sin(temps * 0.7 + carte.phase * 3) * 0.35;
-    cible.z -= this.taille.z * 0.15; // orbites décalées vers l'arrière
+  #positionOrbite(e, temps, cible) {
+    const a = e.phase + e.omega * temps;
+    cible.set(Math.cos(a) * e.rayon, 0, Math.sin(a) * e.rayon).applyQuaternion(e.q);
+    cible.y += e.hauteur + Math.sin(temps * 0.5 + e.phase * 3) * 0.5;
+    cible.z -= e.recul; // orbites centrées derrière le musée
     return cible;
   }
 
+  /** Rectangle écran (NDC) occupé par une image, réduit à sa partie visible (masque ovale). */
+  static rectangleEcran(position, l, h, camera, droite, haut) {
+    const c = position.clone().project(camera);
+    const bx = position.clone().addScaledVector(droite, l * 0.4).project(camera);
+    const by = position.clone().addScaledVector(haut, h * 0.4).project(camera);
+    const rx = Math.abs(bx.x - c.x);
+    const ry = Math.abs(by.y - c.y);
+    return { x0: c.x - rx, x1: c.x + rx, y0: c.y - ry, y1: c.y + ry, derriere: c.z > 1 };
+  }
+
   update(dt, temps, camera) {
-    const lissage = 1 - Math.exp(-dt * 4);
-    const zones = this.#projeterZones(camera);
-    const ndc = new THREE.Vector3();
-    const cible = new THREE.Quaternion();
-    const balancement = new THREE.Quaternion();
-    const euler = new THREE.Euler();
+    const droite = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+    const haut = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+    const zones = this.zonesInterdites.map((f) => f(camera));
+    const base = new THREE.Vector3();
+    const versCamera = new THREE.Vector3();
+    const distanceRef = camera.position.length();
 
-    for (const c of this.cartes) {
-      this.#position(c, temps, c.mesh.position);
-      // Jamais devant la façade : fondu quand la carte passe côté caméra.
-      c.visibilite = 1 - THREE.MathUtils.smoothstep(c.mesh.position.z, this.zFadeDebut, this.zFadeFin);
-      // … ni devant l'horloge : fondu quand la carte la recouvre à l'écran.
-      ndc.copy(c.mesh.position).project(camera);
-      for (const z of zones) {
-        const d = Math.hypot((ndc.x - z.x) * camera.aspect, ndc.y - z.y);
-        c.visibilite *= THREE.MathUtils.smoothstep(d, z.r, z.r * 1.3);
-      }
-      c.mesh.visible = c.visibilite > 0.01;
-      c.uniforms.uOpacite.value = c.visibilite;
-      c.uniforms.uTime.value = temps;
+    for (const e of this.emplacements) {
+      // Rotation de la liste : fondu de sortie, changement de souvenir, fondu d'entrée.
+      e.restant -= dt * this.vitesse;
+      if (e.restant <= 0 && !e.sortie && e !== this.survolee && this.glitch?.e !== e) e.sortie = true;
+      e.presence = THREE.MathUtils.clamp(e.presence + ((e.sortie ? -1 : 1) * dt) / DUREE_FONDU, 0, 1);
+      if (e.sortie && e.presence === 0) this.#prendreSuivant(e);
 
-      // Billboard doux : face à la caméra, avec un léger balancement (sauf au survol).
-      const survol = c === this.survolee;
-      euler.set(0, survol ? 0 : Math.sin(temps * 0.5 + c.phase) * 0.3, survol ? 0 : Math.sin(temps * 0.4 + c.phase * 2) * 0.06);
-      cible.copy(camera.quaternion).multiply(balancement.setFromEuler(euler));
-      c.mesh.quaternion.slerp(cible, survol ? 1 - Math.exp(-dt * 10) : lissage);
-      c.zoom = THREE.MathUtils.damp(c.zoom, survol ? 1.4 : 1, 10, dt);
-      c.mesh.scale.setScalar(c.echelle * c.zoom);
+      this.#positionOrbite(e, temps, base);
+
+      // Zones interdites (façade, titre, bouton, horloge) + jamais côté façade dans le monde.
+      const rect = Souvenirs.rectangleEcran(base, e.l, e.h, camera, droite, haut);
+      const dansCadre = rect.x0 > -1.05 && rect.x1 < 1.05 && rect.y0 > -1.05 && rect.y1 < 1.05;
+      let autorise = rect.derriere || !dansCadre ? 0 : 1 - THREE.MathUtils.smoothstep(base.z, -this.taille.z * 0.1, this.taille.z * 0.5);
+      e.cible = autorise * facteurAutorise(rect, zones);
+      e.base = e.base ?? new THREE.Vector3();
+      e.base.copy(base);
+    }
+
+    // Au plus maxVisibles images à la fois : les moins bien placées attendent leur tour.
+    const classement = [...this.emplacements].sort((a, b) => b.cible * b.presence - a.cible * a.presence);
+    classement.forEach((e, rang) => {
+      if (rang >= this.maxVisibles && e !== this.survolee) e.cible = 0;
+    });
+
+    for (const e of this.emplacements) {
+      base.copy(e.base);
+      // Lissage temporel : pas de clignotement au bord des zones.
+      e.autorise = THREE.MathUtils.damp(e.autorise, e.cible, 5, dt);
+
+      // Profondeur : les plus lointains sont plus transparents et plus flous.
+      const dist = camera.position.distanceTo(base);
+      const loin = THREE.MathUtils.smoothstep(dist, distanceRef * 0.9, distanceRef * 2.2);
+
+      e.survol = THREE.MathUtils.damp(e.survol, e === this.survolee ? 1 : 0, 6, dt);
+      e.visibilite = e.presence * e.autorise;
+
+      // Au survol : l'image s'avance doucement vers la caméra, nette et opaque.
+      versCamera.subVectors(camera.position, base).normalize();
+      e.mesh.position.copy(base).addScaledVector(versCamera, e.survol * Math.min(dist * 0.15, this.rayonMusee * 0.4));
+      e.mesh.quaternion.slerp(camera.quaternion, 1 - Math.exp(-dt * 3));
+      e.mesh.scale.set(e.l, e.h, 1);
+      e.mesh.visible = e.visibilite > 0.005;
+
+      const u = e.uniforms;
+      u.uTime.value = temps;
+      u.uFlou.value = 0.5 + loin * 0.3;
+      u.uNettete.value = e.survol;
+      u.uOpacite.value = e.visibilite * THREE.MathUtils.lerp(OPACITE_BASE * (1 - loin * 0.45), 1, e.survol);
     }
 
     if (this.effetsActifs) this.#animerGlitch(dt);
@@ -346,38 +365,28 @@ export class Souvenirs {
     this.#placerEtiquette(camera);
   }
 
-  /** Centre et rayon des zones exclues, en coordonnées écran (x corrigé du format). */
-  #projeterZones(camera) {
-    const droite = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
-    return this.zonesExclues.map(({ centre, rayon }) => {
-      const c = centre.clone().project(camera);
-      const bord = centre.clone().addScaledVector(droite, rayon).project(camera);
-      return { x: c.x, y: c.y, r: Math.hypot((bord.x - c.x) * camera.aspect, bord.y - c.y) };
-    });
-  }
-
-  // Glitch → dissolution → absence (3 s) → réapparition, sur un souvenir imaginé.
+  // Glitch → dissolution → absence (3 s) → réapparition, sur un souvenir imaginé visible.
   #animerGlitch(dt) {
     const g = this.glitch;
     if (!g) {
       this.prochainGlitch -= dt;
       if (this.prochainGlitch > 0) return;
-      const candidates = this.cartes.filter((c) => !c.s.reel && c.visibilite > 0.6 && c !== this.survolee);
-      if (!candidates.length) return;
-      this.glitch = { carte: candidates[Math.floor(Math.random() * candidates.length)], phase: 'glitch', t: 0 };
+      const candidats = this.emplacements.filter((e) => !e.souvenir.reel && e.visibilite > 0.6 && e !== this.survolee);
+      if (!candidats.length) return;
+      this.glitch = { e: candidats[Math.floor(Math.random() * candidats.length)], phase: 'glitch', t: 0 };
       return;
     }
-    const u = g.carte.uniforms;
+    const u = g.e.uniforms;
     g.t += dt;
     if (g.phase === 'glitch') {
-      u.uGlitch.value = Math.random() < 0.5 ? 0.015 : -0.01;
+      u.uGlitch.value = Math.random() < 0.5 ? 0.012 : -0.008;
       if (g.t > 0.4) {
         u.uGlitch.value = 0;
         Object.assign(g, { phase: 'dissolution', t: 0 });
       }
     } else if (g.phase === 'dissolution') {
-      u.uDissolution.value = Math.min(1.1, (g.t / 1.2) * 1.1);
-      if (g.t > 1.2) Object.assign(g, { phase: 'absent', t: 0 });
+      u.uDissolution.value = Math.min(1.1, (g.t / 1.4) * 1.1);
+      if (g.t > 1.4) Object.assign(g, { phase: 'absent', t: 0 });
     } else if (g.phase === 'absent') {
       if (g.t > 3) Object.assign(g, { phase: 'retour', t: 0 });
     } else {
@@ -390,22 +399,22 @@ export class Souvenirs {
     }
   }
 
+  // Fil lumineux cyan entre deux souvenirs visibles à l'écran (réseau de neurones).
   #animerFil(dt, camera) {
     if (!this.fil) {
       this.prochainFil -= dt;
       if (this.prochainFil > 0) return;
-      // Seulement entre cartes visibles à l'écran (sinon on ne voit qu'un trait qui sort du cadre).
       const q = new THREE.Vector3();
-      const visibles = this.cartes.filter((c) => {
-        if (c.visibilite < 0.8 || c.uniforms.uDissolution.value !== 0) return false;
-        q.copy(c.mesh.position).project(camera);
+      const visibles = this.emplacements.filter((e) => {
+        if (e.visibilite < 0.8 || e.uniforms.uDissolution.value !== 0) return false;
+        q.copy(e.mesh.position).project(camera);
         return Math.abs(q.x) < 0.85 && Math.abs(q.y) < 0.85;
       });
-      if (visibles.length < 2) return;
-      const a = visibles[Math.floor(Math.random() * visibles.length)];
-      const b = visibles
-        .filter((c) => c !== a)
-        .sort((x, y) => x.mesh.position.distanceTo(a.mesh.position) - y.mesh.position.distanceTo(a.mesh.position))[0];
+      if (visibles.length < 2) {
+        this.prochainFil = 2;
+        return;
+      }
+      const [a, b] = visibles.sort(() => Math.random() - 0.5);
       this.fil = { a, b, t: 0 };
       this.filLigne.visible = true;
     }
@@ -415,38 +424,40 @@ export class Souvenirs {
     p.setXYZ(0, ...f.a.mesh.position);
     p.setXYZ(1, ...f.b.mesh.position);
     p.needsUpdate = true;
-    this.filMateriau.opacity = Math.sin(Math.PI * Math.min(1, f.t / 2)) * Math.min(f.a.visibilite, f.b.visibilite);
+    this.filMateriau.opacity = 0.7 * Math.sin(Math.PI * Math.min(1, f.t / 2)) * Math.min(f.a.visibilite, f.b.visibilite);
     if (f.t >= 2) {
       this.fil = null;
       this.filLigne.visible = false;
-      this.prochainFil = alea(4, 8);
+      this.prochainFil = alea(5, 10);
     }
   }
 
+  /** Étiquette HTML juste sous l'image survolée. */
   #placerEtiquette(camera) {
-    const c = this.survolee;
-    if (!c) {
-      this.etiquette.hidden = true;
+    const e = this.survolee;
+    if (!e || e.survol < 0.3) {
+      this.etiquette.classList.remove('visible');
+      if (!e) this.etiquette.hidden = true;
       return;
     }
-    const p = c.mesh.position.clone();
-    p.y += (c.echelle * c.zoom * H) / L / 2;
-    p.project(camera);
+    const haut = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+    const p = e.mesh.position.clone().addScaledVector(haut, -e.h * 0.42).project(camera);
     this.etiquette.hidden = false;
+    this.etiquette.classList.add('visible');
     this.etiquette.style.left = `${((p.x + 1) / 2) * innerWidth}px`;
     this.etiquette.style.top = `${((1 - p.y) / 2) * innerHeight}px`;
   }
 
-  /** Survol au raycaster : renvoie true si une carte est sous le pointeur. */
+  /** Survol au raycaster : renvoie true si une image visible est sous le pointeur. */
   survol(raycaster) {
-    const touchables = this.cartes.filter((c) => c.visibilite > 0.4 && c.uniforms.uDissolution.value < 0.3).map((c) => c.mesh);
-    const mesh = raycaster.intersectObjects(touchables, false)[0]?.object;
-    const carte = this.cartes.find((c) => c.mesh === mesh) ?? null;
-    if (carte !== this.survolee) {
-      this.survolee = carte;
-      if (carte) this.etiquette.textContent = `${carte.s.annee} · ${carte.s.titre}`;
+    const touchables = this.emplacements.filter((e) => e.visibilite > 0.5 && e.uniforms.uDissolution.value < 0.3);
+    const mesh = raycaster.intersectObjects(touchables.map((e) => e.mesh), false)[0]?.object;
+    const e = touchables.find((x) => x.mesh === mesh) ?? null;
+    if (e !== this.survolee) {
+      this.survolee = e;
+      if (e) this.etiquette.textContent = `${e.souvenir.annee} · ${e.souvenir.titre}`;
     }
-    return carte !== null;
+    return e !== null;
   }
 
   masquerEtiquette() {

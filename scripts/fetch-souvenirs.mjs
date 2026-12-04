@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Télécharge les images des souvenirs réels depuis Wikimedia Commons (licences libres uniquement),
-// les réduit à 512 px de large et les enregistre en WebP dans public/assets/souvenirs/.
+// les réduit à 1024 px de large et les enregistre en WebP dans public/assets/souvenirs/.
 // Usage : node scripts/fetch-souvenirs.mjs [--force]
 import { mkdir, writeFile, access } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
@@ -25,7 +25,7 @@ const rapport = [];
 for (const s of SOUVENIRS.filter((x) => x.reel && x.commons)) {
   const dest = join(OUT, s.fichier);
   try {
-    const url = `${API}?action=query&format=json&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=512&titles=${encodeURIComponent(s.commons)}`;
+    const url = `${API}?action=query&format=json&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=1024&titles=${encodeURIComponent(s.commons)}`;
     const page = Object.values((await (await fetch(url, { headers: UA })).json()).query.pages)[0];
     const info = page.imageinfo?.[0];
     if (!info) throw new Error('fichier introuvable sur Commons');
@@ -34,8 +34,15 @@ for (const s of SOUVENIRS.filter((x) => x.reel && x.commons)) {
     const credit = { auteur: texte(info.extmetadata?.Artist?.value), licence, lien: info.descriptionurl };
 
     if (force || !(await existe(dest))) {
-      const brut = Buffer.from(await (await fetch(info.thumburl, { headers: UA })).arrayBuffer());
-      const webp = await sharp(brut).resize({ width: 512, withoutEnlargement: true }).webp({ quality: 80 }).toBuffer();
+      // Commons renvoie parfois une page d'erreur HTML (miniature en cours de génération) : on réessaie.
+      let brut;
+      for (let essai = 0; essai < 4 && !brut; essai++) {
+        if (essai) await new Promise((r) => setTimeout(r, 2000 * essai));
+        const rep = await fetch(info.thumburl, { headers: UA });
+        if (rep.ok && rep.headers.get('content-type')?.startsWith('image/')) brut = Buffer.from(await rep.arrayBuffer());
+      }
+      if (!brut) throw new Error('miniature indisponible, relancer plus tard');
+      const webp = await sharp(brut).resize({ width: 1024, withoutEnlargement: true }).webp({ quality: 78 }).toBuffer();
       await writeFile(dest, webp);
       rapport.push(`✔ ${s.fichier.padEnd(20)} ${(webp.length / 1024).toFixed(0)} Ko  ${licence}  ${credit.auteur}`);
     } else {

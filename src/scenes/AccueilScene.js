@@ -8,6 +8,7 @@ import { creerEffets } from './fond/effets.js';
 import { Souvenirs } from './fond/Souvenirs.js';
 import { creerComete } from './fond/comete.js';
 import { creerCalendrier } from './fond/calendrier.js';
+import { zoneBoite, zoneDisque, zoneDom } from './fond/zones.js';
 
 const URL_MUSEE = '/assets/models/musee/musee.glb';
 const URL_HDRI = '/assets/hdri/qwantani_dusk_2_puresky_1k.hdr';
@@ -141,8 +142,14 @@ export class AccueilScene {
     // Souvenirs flottants (12 cartes max sur mobile ; ni glitch ni dissolution en mouvement réduit).
     this.souvenirs = new Souvenirs({ rayon: r, taille: this.taille, mobile, vitesse: this.vitesse, effetsActifs: !reduit });
     this.scene.add(this.souvenirs.groupe);
-    // Les cartes ne masquent jamais l'horloge (point d'entrée de l'enquête).
-    this.souvenirs.zonesExclues.push({ centre: this.astrolabe.groupe.position.clone(), rayon: r * 0.75 });
+    // Zones interdites à l'écran : façade (tout le musée), horloge, titre, bouton « Entrer ».
+    this.zonesInterdites = [
+      zoneBoite(this.boite),
+      zoneDisque(this.astrolabe.groupe.position.clone(), r * 0.75),
+      zoneDom('#ui-accueil .titre'),
+      zoneDom('#ui-accueil .action'),
+    ];
+    this.souvenirs.zonesInterdites = this.zonesInterdites;
 
     // Actions rares dans l'air : comète (pas en mouvement réduit), pages de calendrier (pas sur mobile).
     this.comete = reduit ? null : creerComete();
@@ -294,7 +301,7 @@ export class AccueilScene {
     this.particules.update(this.temps);
     this.souvenirs.update(dt, this.temps, this.camera);
     this.comete?.update(dt, this.camera);
-    this.calendrier?.update(dt, this.temps);
+    this.calendrier?.update(dt, this.temps, this.camera, this.zonesInterdites.map((z) => z(this.camera)));
     this.effets.update(dt);
 
     if (this.entree) {

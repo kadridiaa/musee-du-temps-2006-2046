@@ -78,7 +78,7 @@ export const SOUVENIRS = [
   // ── Salle 3 · La Fracture (2026-2035) · imaginé ──
   { id: '2027', annee: 2027, salle: 3, reel: false, icone: '🌀', titre: 'La Grande Confusion : les IA inondent le monde de faux contenus', fichier: '2027.webp' },
   { id: '2029', annee: 2029, salle: 3, reel: false, icone: '⚡', titre: "La guerre civile de l'IA éclate", fichier: '2029.webp' },
-  { id: '2030', annee: 2030, salle: 3, reel: false, icone: '🔋', titre: 'Batterie au sodium : 1 000 km, rechargée en 5 min', fichier: '2030.webp' },
+  { id: '2030', annee: 2030, salle: 3, reel: false, icone: '🔋', titre: 'Batterie au sodium : 1 000 km, rechargée en 5 min', fichier: '2030.webp' },
   { id: '2032', annee: 2032, salle: 3, reel: false, icone: '🔏', titre: 'Le Sceau de vérité : chaque image porte sa preuve', fichier: '2032.webp' },
   { id: '2034', annee: 2034, salle: 3, reel: false, icone: '🕊️', titre: 'Le Pacte de Paris met fin à la guerre', fichier: '2034.webp' },
 
@@ -89,10 +89,3 @@ export const SOUVENIRS = [
   { id: '2043', annee: 2043, salle: 4, reel: false, icone: '🌕', titre: 'Une astronaute française dans la première base lunaire européenne', fichier: '2043.webp' },
   { id: '2046', annee: 2046, salle: 4, reel: false, icone: '⏳', titre: 'La Machine à remonter le temps', fichier: '2046.webp' },
 ].map((s) => ({ credit: null, commons: null, ...s }));
-
-/** Sur mobile : 12 cartes au plus, moitié réelles, moitié imaginées. */
-export function selectionMobile(souvenirs) {
-  const reels = souvenirs.filter((s) => s.reel).slice(0, 6);
-  const imagines = souvenirs.filter((s) => !s.reel).slice(-6);
-  return [...reels, ...imagines];
-}

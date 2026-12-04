@@ -23,9 +23,3 @@ dist-ssr
 *.sln
 *.sw?
 
-# Assets lourds et régénérables (node scripts/fetch-assets.mjs + gltf-transform)
-# Sources .gltf Poly Haven : seuls les .glb compressés sont versionnés
-public/assets/models/*/*/
-# Modèles bruts déposés à la racine (ex. musée Sketchfab de 51 Mo, compressé dans public/assets/models/musee/)
-/*.glb
-/*.zip

@@ -306,13 +306,33 @@ export class AccueilScene {
     this.souvenirs.masquerEtiquette();
   }
 
-  /** Plongée vers l'entrée du musée, puis passage au hall. */
+  /** Entrée dans le musée : fondu au noir puis passage au hall (géré par main.js). */
   entrerDansLeMusee() {
-    if (this.entree) return;
-    if (this.ctx.reduireMouvement) return this.ctx.allerA('hall');
     this.controles.enabled = false;
-    const arrivee = new THREE.Vector3(0, this.taille.y * 0.25, this.taille.z * 0.55);
-    this.entree = { t: 0, depuis: this.camera.position.clone(), cibleDepuis: this.controles.target.clone(), arrivee, transition: false };
+    this.ctx.allerA('hall');
+  }
+
+  /**
+   * Libère toutes les ressources de l'accueil quand on le quitte : géométries, matériaux,
+   * textures, cibles de rendu, contrôles, étiquette HTML. Les modèles modifiés au chargement
+   * (musée mis à l'échelle, main) sont retirés du cache pour être rechargés proprement au retour.
+   */
+  liberer() {
+    this.controles.dispose();
+    this.effets.liberer();
+    this.souvenirs.liberer();
+    const environnement = this.scene.environment; // partagé avec le hall : on le garde
+    this.scene.traverse((o) => {
+      o.geometry?.dispose();
+      const materiaux = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
+      for (const m of materiaux) {
+        for (const v of Object.values(m)) if (v?.isTexture && v !== environnement) v.dispose();
+        for (const u of Object.values(m.uniforms ?? {})) if (u?.value?.isTexture && u.value !== environnement) u.value.dispose();
+        m.dispose();
+      }
+    });
+    this.scene.clear();
+    for (const url of [URL_MUSEE, URL_MAIN, URL_HORLOGE]) this.ctx.ressources.oublier(url);
   }
 
   update(dt) {

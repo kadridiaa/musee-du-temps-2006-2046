@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Galerie des inventions</title>
+  <link rel="icon" href="data:,"> <!-- pas d'icône : évite une erreur 404 dans la console -->
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #eeeae2; }
+    body { font-family: system-ui, sans-serif; color: #e8e2d0; }
+    body.sombre { background: #101014; }
+    #info {
+      position: fixed; top: 12px; left: 12px; padding: 8px 12px;
+      background: rgba(0, 0, 0, 0.55); border-radius: 6px; font-size: 14px;
+    }
+    #bouton-fond {
+      position: fixed; top: 12px; right: 12px; padding: 8px 14px;
+      background: rgba(0, 0, 0, 0.55); color: #e8e2d0; border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 6px; font: 14px system-ui, sans-serif; cursor: pointer;
+    }
+    #bouton-fond:hover { background: rgba(0, 0, 0, 0.75); }
+    #message {
+      position: fixed; inset: 0; display: none;
+      align-items: center; justify-content: center; text-align: center;
+      font-size: 18px; line-height: 1.6; pointer-events: none;
+    }
+    #message code { color: #d4af37; }
+  </style>
+  <!-- Three.js est chargé depuis le dossier lib/ (aucun lien internet). -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./lib/three/three.module.js",
+        "three/addons/": "./lib/three/addons/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="info">Galerie des inventions · clic gauche : tourner · molette : zoom · clic droit : déplacer</div>
+  <button id="bouton-fond" type="button">Fond sombre</button>
+  <div id="message"></div>
+  <script type="module" src="./galerie.js"></script>
+</body>
+</html>

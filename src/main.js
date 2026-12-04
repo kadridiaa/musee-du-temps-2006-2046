@@ -2,7 +2,8 @@ import './style.css';
 import * as THREE from 'three';
 import { creerRessources } from './core/ressources.js';
 import { AccueilScene } from './scenes/AccueilScene.js';
-import { creerHall } from './scenes/hall.js';
+import { HallScene } from './scenes/HallScene.js';
+import { SalleScene } from './scenes/SalleScene.js';
 import { SALLES, libelleSalle } from './data/salles.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -17,7 +18,12 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 $('#scene').appendChild(renderer.domElement);
 
-const fabriques = { accueil: (c) => AccueilScene.creer(c), hall: creerHall };
+const fabriques = {
+  accueil: (c) => AccueilScene.creer(c),
+  hall: (c) => HallScene.creer(c),
+  ...Object.fromEntries(SALLES.map((s) => [`salle${s.numero}`, (c) => SalleScene.creer(c, s)])),
+};
+const DUREE_FONDU = 600; // ms, fondu au noir entre deux scènes
 const scenes = {};
 let active = null;
 let enTransition = false;
@@ -50,17 +56,25 @@ async function allerA(nom) {
   const fondu = $('#fondu');
   if (active) {
     fondu.classList.add('actif');
-    await attendre(reduireMouvement ? 50 : 500);
+    await attendre(reduireMouvement ? 50 : DUREE_FONDU);
   }
+  const precedente = active;
   const suivante = await obtenirScene(nom);
-  active?.quitter?.();
-  for (const ui of document.querySelectorAll('.ui')) ui.hidden = ui.id !== `ui-${nom}`;
+  precedente?.quitter?.();
+  // Une scène qui sait se libérer (l'accueil) est détruite en la quittant, puis recréée au retour.
+  if (precedente?.liberer) {
+    active = null;
+    precedente.liberer();
+    delete scenes[precedente.nom];
+  }
+  const calque = suivante.ui ?? nom; // les 4 salles partagent le calque #ui-salle
+  for (const ui of document.querySelectorAll('.ui')) ui.hidden = ui.id !== `ui-${calque}`;
   suivante.entrer?.();
   active = suivante;
   redimensionner();
   fondu.classList.remove('actif');
   renderer.domElement.style.cursor = '';
-  $(`#ui-${nom} h1`)?.focus({ preventScroll: true });
+  $(`#ui-${calque} h1`)?.focus({ preventScroll: true });
   enTransition = false;
 }
 
@@ -101,6 +115,7 @@ addEventListener('resize', redimensionner);
 // Interface HTML (accessible au clavier et aux lecteurs d'écran).
 $('#entrer').addEventListener('click', async () => (await obtenirScene('accueil')).entrerDansLeMusee());
 $('#retour').addEventListener('click', () => allerA('accueil'));
+$('#retour-salle').addEventListener('click', () => allerA('hall'));
 const liste = $('#liste-salles');
 for (const salle of SALLES) {
   const li = document.createElement('li');

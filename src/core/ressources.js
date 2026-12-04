@@ -73,6 +73,9 @@ export function creerRessources(renderer) {
 
     glb: (url) => memo(`glb:${url}`, () => suivre(gltf, url)),
 
+    /** Retire un modèle du cache (ex. scène libérée qui avait modifié ses modèles) : il sera rechargé. */
+    oublier: (url) => cache.delete(`glb:${url}`),
+
     hdri: (url) =>
       memo(`hdri:${url}`, async () => {
         const tex = await suivre(hdr, url);

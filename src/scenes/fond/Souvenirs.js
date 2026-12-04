@@ -464,6 +464,11 @@ export class Souvenirs {
     return e !== null;
   }
 
+  /** Retire l'étiquette HTML de la page (scène libérée). */
+  liberer() {
+    this.etiquette.remove();
+  }
+
   masquerEtiquette() {
     this.survolee = null;
     this.etiquette.hidden = true;

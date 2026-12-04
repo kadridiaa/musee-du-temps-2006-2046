@@ -104,6 +104,13 @@ export function creerEffets(renderer, scene, camera, { opaques, caches, ciel, gl
       final.render();
     },
 
+    /** Libère les cibles de rendu des deux composeurs. */
+    liberer() {
+      passeBloom.dispose();
+      final.dispose();
+      noir.dispose();
+    },
+
     redimensionner() {
       passeBloom.setPixelRatio(renderer.getPixelRatio());
       final.setPixelRatio(renderer.getPixelRatio());

@@ -23,6 +23,86 @@
       "note": "Déjà dans le dépôt : public/assets/models/main/main.glb (compressé meshopt + webp 1024 depuis hand-arm.glb, 6,2 Mo)"
     },
     {
+      "id": "hall-salle",
+      "type": "manual",
+      "section": "2-hall",
+      "page": "https://sketchfab.com/3d-models/wip-exhibition-room-f962e5da8fed46508daec928dc740301",
+      "name": "WIP - Exhibition room",
+      "author": "Loïc Norgeot (https://sketchfab.com/norgeotloic)",
+      "license": "CC-BY-4.0",
+      "note": "Déjà dans le dépôt : public/assets/models/hall/room.glb (compressé meshopt + webp 1024 depuis wip_-_exhibition_room.glb, 17 Mo)"
+    },
+    {
+      "id": "hall-porte-serpent",
+      "type": "manual",
+      "section": "2-salles",
+      "license": "CC-BY-4.0",
+      "name": "Snake door",
+      "author": "Eques_inferno (https://sketchfab.com/Eques_inferno)",
+      "page": "https://sketchfab.com/3d-models/snake-door-ad994cdc0a434ea185780988c25c7783",
+      "note": "public/assets/models/hall/porte-serpent.glb (17,8 Mo → 2,3 Mo)"
+    },
+    {
+      "id": "salles-piedestal",
+      "name": "Roman pedestal",
+      "author": "the dragon 3d (https://sketchfab.com/thedragon3d)",
+      "page": "https://sketchfab.com/3d-models/roman-pedestal-a595a6ddb22d478eb35053179856473b",
+      "note": "public/assets/models/salles/piedestal.glb (3,9 Mo → 0,54 Mo)",
+      "type": "manual",
+      "section": "2-salles",
+      "license": "CC-BY-4.0"
+    },
+    {
+      "id": "hall-porte",
+      "name": "Wooden interior door from the house of Kluger",
+      "author": "Virtual Museums of Małopolska (https://sketchfab.com/WirtualneMuzeaMalopolski)",
+      "page": "https://sketchfab.com/3d-models/wooden-interior-door-from-the-house-of-kluger-baa6fe66656340ae9b64693a34b8bef5",
+      "note": "public/assets/models/hall/porte.glb (11,2 Mo → 0,76 Mo)",
+      "type": "manual",
+      "section": "2-salles",
+      "license": "CC-BY-4.0"
+    },
+    {
+      "id": "salle4-library",
+      "name": "library",
+      "author": "Pasha (https://sketchfab.com/Pasha.)",
+      "page": "https://sketchfab.com/3d-models/library-7fc61f0d65ee49d0b2904e85d1fa520e",
+      "note": "public/assets/models/salles/library.glb (compressé, 28,5 Mo → 8 Mo)",
+      "type": "manual",
+      "section": "2-salles",
+      "license": "CC-BY-4.0"
+    },
+    {
+      "id": "salle3-exhibition-room-2",
+      "name": "WIP - Exhibition room (2)",
+      "author": "Loïc Norgeot (https://sketchfab.com/norgeotloic)",
+      "page": "https://sketchfab.com/3d-models/wip-exhibition-room-cb21a403f6774ef19835295b4a238842",
+      "note": "public/assets/models/salles/exhibition_room_2.glb",
+      "type": "manual",
+      "section": "2-salles",
+      "license": "CC-BY-4.0"
+    },
+    {
+      "id": "salle2-vr-gallery",
+      "name": "VR Gallery",
+      "author": "Maxim Mavrichev (https://sketchfab.com/mvrc.art)",
+      "page": "https://sketchfab.com/3d-models/vr-gallery-1e087aa25dc742e680accb15249bd6be",
+      "note": "public/assets/models/salles/vr_gallery.glb",
+      "type": "manual",
+      "section": "2-salles",
+      "license": "CC-BY-4.0"
+    },
+    {
+      "id": "hall-hintze",
+      "name": "Hintze-Hall - VR Tour",
+      "author": "Another-me (https://sketchfab.com/fredlucazeau)",
+      "page": "https://sketchfab.com/3d-models/hintze-hall-vr-tour-058b26fb31ed49df978de31af3dc091f",
+      "note": "public/assets/models/hall/hintze-hall.glb (converti metal/rough + compressé, 57 Mo → 8 Mo)",
+      "type": "manual",
+      "section": "2-salles",
+      "license": "CC-BY-4.0"
+    },
+    {
       "id": "gardien-robot",
       "type": "github",
       "section": "5-gardien",

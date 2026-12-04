@@ -4,6 +4,14 @@
 |---|---|---|---|
 | Mikhailovsky Palace of the Russian Museum | Ilya_1392 (https://sketchfab.com/Ilya_1392) | CC-BY-4.0 | https://sketchfab.com/3d-models/mikhailovsky-palace-of-the-russian-museum-1dec759ff31a4e83954a86ab8933ccbe |
 | Hand Sculpture | re1monsen (https://sketchfab.com/re1monsen) | CC-BY-4.0 | https://sketchfab.com/3d-models/hand-sculpture-2f36b2523f654144bff4f39ba9e0a81c |
+| WIP - Exhibition room | Loïc Norgeot (https://sketchfab.com/norgeotloic) | CC-BY-4.0 | https://sketchfab.com/3d-models/wip-exhibition-room-f962e5da8fed46508daec928dc740301 |
+| Snake door | Eques_inferno (https://sketchfab.com/Eques_inferno) | CC-BY-4.0 | https://sketchfab.com/3d-models/snake-door-ad994cdc0a434ea185780988c25c7783 |
+| Roman pedestal | the dragon 3d (https://sketchfab.com/thedragon3d) | CC-BY-4.0 | https://sketchfab.com/3d-models/roman-pedestal-a595a6ddb22d478eb35053179856473b |
+| Wooden interior door from the house of Kluger | Virtual Museums of Małopolska (https://sketchfab.com/WirtualneMuzeaMalopolski) | CC-BY-4.0 | https://sketchfab.com/3d-models/wooden-interior-door-from-the-house-of-kluger-baa6fe66656340ae9b64693a34b8bef5 |
+| library | Pasha (https://sketchfab.com/Pasha.) | CC-BY-4.0 | https://sketchfab.com/3d-models/library-7fc61f0d65ee49d0b2904e85d1fa520e |
+| WIP - Exhibition room (2) | Loïc Norgeot (https://sketchfab.com/norgeotloic) | CC-BY-4.0 | https://sketchfab.com/3d-models/wip-exhibition-room-cb21a403f6774ef19835295b4a238842 |
+| VR Gallery | Maxim Mavrichev (https://sketchfab.com/mvrc.art) | CC-BY-4.0 | https://sketchfab.com/3d-models/vr-gallery-1e087aa25dc742e680accb15249bd6be |
+| Hintze-Hall - VR Tour | Another-me (https://sketchfab.com/fredlucazeau) | CC-BY-4.0 | https://sketchfab.com/3d-models/hintze-hall-vr-tour-058b26fb31ed49df978de31af3dc091f |
 | RobotExpressive | Tomás Laulhé (Quaternius), modifs Don McCurdy | CC0 | https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/models/gltf/RobotExpressive/RobotExpressive.glb |
 | Astronaut | NASA (DigitalSpace Corporation) | NASA Media Usage Guidelines (sans copyright) | https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Models/Astronaut/Astronaut.glb |
 | Sunglasses Khronos | Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH | CC-BY 4.0 | https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/SunglassesKhronos/glTF-Binary/SunglassesKhronos.glb |
